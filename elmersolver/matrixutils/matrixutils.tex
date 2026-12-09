@@ -214,19 +214,31 @@ the exported variables.
    their number of dofs may be given in brackets, for example
    \texttt{-dofs 3 Flow[Vx:1 Vy:1 Vz:1]}.
 
-   \sifitem{Exported Variable i Output}{Logical [True]}
-   Controls whether the exported variable is written to the result files.
-
    \sifitem{Exported Variable i DOFs}{Integer [1]}
    Number of degrees of freedom of the exported variable when it is not given with the
    \texttt{-dofs} option.
 
    \sifitem{Exported Variable i Mask}{Section: Maskname}
    An optional mask for defining the exported variable in a reduced domain. The value is
-   \texttt{section: keyword}, where \texttt{section} is one of \texttt{body},
-   \texttt{body force}, \texttt{material} or \texttt{boundary condition}. If no section is
-   given, \texttt{body force} is assumed. A logical mask uses its value; for other keyword
-   types the presence of the keyword is enough.
+   \texttt{section: keyword}. If no section is given, the default is path-dependent: the
+   generic inherited-type path uses \texttt{body force} for bulk elements and
+   \texttt{boundary condition} for boundary elements, while the explicitly \texttt{-nodal}
+   path searches both \texttt{body force} and \texttt{boundary condition}. For
+   \texttt{-ip}, \texttt{-elem} and \texttt{-dg}, give the section explicitly.
+   Mask support depends on the variable type:
+   \begin{itemize}
+   \item For a variable that inherits the primary type, the generic masked permutation uses
+     \texttt{ListGetSection}, which accepts \texttt{body}, \texttt{body force},
+     \texttt{material}, \texttt{initial condition}, \texttt{equation} and
+     \texttt{boundary condition}.
+   \item The \texttt{-ip}, \texttt{-elem} and \texttt{-dg} types resolve the section with the
+     same helper.
+   \item An explicitly \texttt{-nodal} variable uses \texttt{MakePermUsingMask}, which searches
+     only \texttt{body force} and \texttt{boundary condition} sections.
+   \end{itemize}
+   For the generic and element/integration-point types, a logical mask uses its value, a real
+   mask is active where it is greater than zero, and any other keyword type is active by
+   presence. The explicitly nodal path tests mere presence of the keyword.
 
    \sifitem{Initialize Exported Variables}{Logical [False]}
    Updates the exported variables once after the initial conditions have been set.
@@ -270,7 +282,9 @@ the exported variables.
 
    \sifitem{VarName Transient Restart}{Logical [False]}
    Makes the exported variable available as a transient restart field. The previous values are
-   stored as secondary variables with the \texttt{PrevValues<i>} suffix.
+   stored as secondary variables with the \texttt{PrevValues<i>} suffix. It requires previous
+   values, which are allocated by \texttt{VarName Transient} or by one of the derivative
+   keywords. If they are absent, the code only warns and the restart fields are not created.
 
    \sifitem{Calculate Velocity Skip First Timestep}{Logical [False]}
    Skips the velocity update on the first timestep, where the previous values are not yet
@@ -302,8 +316,9 @@ followed by \texttt{Passive}.
 The value of the parameter is nodal. An element is passive when the parameter is
 positive for all of its nodes. When only some nodes are positive, the element can still be
 made passive with the following criteria: if \texttt{Passive Element Min Nodes} is given, at
-least that many nodes must be positive; if \texttt{Active Element Min Nodes} is given, at most
-that many nodes may be non-positive; otherwise the majority of the nodes must be positive.
+least that many nodes must be positive; if \texttt{Active Element Min Nodes} is given, the
+element remains active only when at least that many of its nodes are non-passive; otherwise
+the majority of the nodes must be positive.
 
   \sifbegin
    \sifitemnt{Solver}{solver id}
@@ -312,8 +327,8 @@ that many nodes may be non-positive; otherwise the majority of the nodes must be
      Minimum number of nodes with a positive passive flag for a partially passive element
      to be treated as passive. If not given here, the value is read from the body force.
     \sifitem{Active Element Min Nodes}{Integer}
-     Minimum number of nodes that must remain active for a partially passive element to stay
-     active. If not given here, the value is read from the body force.
+     Minimum number of non-passive nodes that a partially passive element must have in order
+     to remain active. If not given here, the value is read from the body force.
    \sifend
    \sifitemnt{Body Force}{body force id}
    \sifbegin
