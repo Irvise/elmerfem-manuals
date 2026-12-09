@@ -190,7 +190,9 @@ equations are distributed evenly over the available partitions.
 Partition the bulk so that the interfaces between equations become partition
 interfaces. This cannot be combined with separate boundary sets.
 \sifitem{Partitioning Separate Boundary Set}{Logical}
-Give each boundary set with special conditions its own partition set.
+Used together with \texttt{Partition Connected BCs}: give each connected
+boundary group its own partition set instead of combining them into one set.
+Without \texttt{Partition Connected BCs} it has no effect.
 \sifitem{Partition Connected BCs}{Logical}
 Group boundary conditions connected by mortar, contact, periodic, conforming or
 discontinuous conditions into the same partition set.
@@ -476,8 +478,13 @@ Solver 1
 End
 \ttend
 
-The method name \texttt{mumpslocal} selects the variant that keeps the right-hand
-side distributed; \texttt{mumps} gathers it. Both work in serial when MUMPS is
+The method name \texttt{mumps} is the distributed parallel direct solver. It
+uses a distributed matrix and a distributed solution, and with MUMPS 5.3 or
+newer and \texttt{HAVE\_MUMPS\_DIST\_RHS} it also uses a distributed right-hand
+side. The variant \texttt{mumpslocal} is a partition-local solver: each rank
+runs a separate MUMPS instance with \texttt{MPI\_COMM\_SELF} and centralized
+matrix and solution data. It is intended for local/block solves, not as a
+distributed global direct solver. Both methods work in serial when MUMPS is
 linked. If the code has not been compiled with MUMPS or another parallel direct
 solver, selecting one of these methods stops with an error. In serial the
 \texttt{UMFPack} library is normally available.
