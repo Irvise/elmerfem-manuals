@@ -139,9 +139,11 @@ performing a complete remeshing of the computational domain using external
 unstructured mesh generators (or MMG, when available) that produce high
 quality Delaunay triangulations. In the latter alternative not only mesh
 refinement is possible, but also local adaptive coarsening. The built-in
-splitting supports
-first-order lines (202), triangles (303), quadrilaterals (404), tetrahedra
-(504), wedges (706) and hexahedra (808); pyramids are not supported.
+adaptive splitter supports only first-order triangles (303); it stops with a
+fatal error for any other element type. This is a different feature from the
+mesh multiplication utility, which supports first-order triangles (303),
+quadrilaterals (404), tetrahedra (504), wedges (706) and hexahedra (808), but
+not lines or pyramids.
 
 \section{Keywords related to the adaptive solution}
 \end{versiona}
@@ -281,8 +283,8 @@ density is scaled to approach this count.
 
 \noindent
 Adaptive refinement is not available for a discontinuous mesh; the run stops
-with a fatal error. The built-in splitting supports only the element families
-listed above, so a pyramid element also causes a fatal error.
+with a fatal error. The built-in splitter handles only first-order triangles,
+so any other bulk element also causes a fatal error.
 
 \begin{versiona}
 
@@ -336,14 +338,18 @@ SUBROUTINE MySolver( Model,Solver,Timestep,TransientSimulation )
 \ttend
 
 \noindent
-Since ElmerSolver 26.x the residual procedures can also be picked up
-automatically from the solver binary. If the solver procedure is called
-\texttt{MySolver}, ElmerSolver looks for the symbols
+ElmerSolver has an optional library-adaptivity path that can pick up the
+residual procedures from the solver binary. It is compiled only when the
+non-default preprocessor macro \texttt{LIBRARY\_ADAPTIVITY} is defined; the
+normal repository build does not define it. The path must also be enabled by
+\texttt{Library Adaptivity = Logical True} in the solver section. When both
+conditions hold, ElmerSolver looks for the symbols
 \texttt{MySolver\_inside\_residual}, \texttt{MySolver\_edge\_residual} and
 \texttt{MySolver\_boundary\_residual} and calls them after the solve when
-\texttt{Adaptive Mesh Refinement} is active. In that case the manual call below
-is not needed. If the procedures are not exported with those names, the call
-must be made explicitly.
+\texttt{Adaptive Mesh Refinement} is active. All three symbols must be present.
+If the procedures are not exported with those names, or if the library path
+was not built, the manual call below is required; otherwise adaptivity is
+silently inactive.
 
 After these fixed declarations we may proceed normally by defining the local
 variables, allocate memory for local tables, integrate the stiffness matrix,
@@ -391,10 +397,10 @@ SUBROUTINE InsideResidual( Model, Element, Mesh, &
   TYPE(Nodes_t) :: Nodes
   TYPE(GaussIntegrationPoints_t) :: IP
   TYPE(ValueList_t), POINTER :: BodyForce
-  REAL(KIND=dp) :: f, hK, detJ, Basis(MAX_NODES), &
-    dBasisdx(MAX_NODES,3), ddBasisddx(MAX_NODES,3,3), &
-    Source(MAX_NODES)
-  LOGICAL :: stat
+  REAL(KIND=dp) :: f, hK, detJ, Basis(MAX_ELEMENT_NODES), &
+    dBasisdx(MAX_ELEMENT_NODES,3), ddBasisddx(MAX_ELEMENT_NODES,3,3), &
+    Source(MAX_ELEMENT_NODES)
+  LOGICAL :: stat, Found
   INTEGER :: n
 
   Indicator = 0.0d0
