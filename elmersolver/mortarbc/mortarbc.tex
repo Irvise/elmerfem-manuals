@@ -259,8 +259,9 @@ There are severe limitations when it comes to parallel operation and conflicting
       in the different constraints together in order to not have conflicting constraints.
       Each degree of freedom can only fill one constraint at the time.
       The effect of conflicting constraints may be seen in inferior operation of the linear solvers.
-      The flag is set automatically when \texttt{Eliminate Linear Constraints} or
-      \texttt{Apply Conforming BCs} is active.
+      The flag is set automatically when more than one mortar matrix is present and
+      \texttt{Eliminate Linear Constraints} is active. It is also set automatically when
+      \texttt{Apply Conforming BCs} is active, without the matrix-count condition.
 
       \sifitem{Edge Basis}{Logical [False]}
       Activates the use of edge element basis functions for the
@@ -423,8 +424,9 @@ There are severe limitations when it comes to parallel operation and conflicting
      Uses the boundary normal in the search of the counterpart elements, and stores the
      initial normal direction to detect a sign flip.
      \sifitem{Galerkin Projector}{Logical [False]}
-     Selects the weak (Galerkin) projector. It is the default for the generic and level
-     projectors when no strong projector is requested.
+     Selects the weak (Galerkin) projector. For the level projector, when neither this
+     keyword nor \texttt{Level Projector Strong} is given, the strong projector is selected
+     by default. Setting this keyword to \texttt{True} selects the weak alternative.
      \sifitem{Nitsche Projector}{Logical [False]}
      Creates a Nitsche-type weak interface condition instead of a Lagrange multiplier constraint.
      \sifitem{Nitsche Penalty}{Real [1.0e-3]}
@@ -451,8 +453,10 @@ There are severe limitations when it comes to parallel operation and conflicting
      \sifitem{Level Projector Strong}{Logical}
      Uses the strong projector for the level projector as a whole.
      \sifitem{Level Projector Nodes Strong}{Logical}
-     This uses strong (interpolation based) projector for the nodal degrees of freedom.
-     The default is \texttt{False}, i.e.\ a weak projector is used.
+     This uses a strong (interpolation based) projector for the nodal degrees of freedom.
+     If the keyword is absent, its value follows the strong/weak selection: it is true by
+     default unless \texttt{Galerkin Projector = True} or
+     \texttt{Level Projector Strong = False} selects the weak projector.
      \sifitem{Level Projector Conforming Nodes Strong}{Logical [False]}
      Uses a strong projector for the nodes that are conforming between the two sides.
      \sifitem{Level Projector Conforming Edges Strong}{Logical [False]}
@@ -473,7 +477,10 @@ There are severe limitations when it comes to parallel operation and conflicting
      \sifitem{Projector Node Multiplier}{Real [1.0]}
      Multiplier for the nodal projector entries.
      \sifitem{Projector Max Distance}{Real}
-     Maximum distance used in the search for the counterpart elements. The default is no limit.
+     Maximum distance used in the search for the counterpart elements. If the keyword is
+     absent or the value is smaller than the element size, the search distance is increased
+     to 1.2 times half the sum of the maximum element sizes. It is therefore element-scale
+     by default, not unlimited.
      \sifitem{Max Search Normal}{Real [-0.1]}
      Maximum (most negative) dot product of the normals in the counterpart search.
      \sifitem{Projector Priority}{Integer}
@@ -535,7 +542,9 @@ process more robust.
 Computes the contact velocity from the displacement history. The default is \texttt{True} in a
 transient simulation and \texttt{False} in a steady state simulation.
 \sifitem{Nonlinear System Initial Friction Iterations}{Integer [1]}
-Number of initial iterations with a simplified friction model.
+Number of initial nonlinear iterations during which the
+\texttt{Nonlinear System Initial Tie Contact}, \texttt{Nonlinear System Initial Stick Contact}
+and \texttt{Nonlinear System Initial Slip Contact} settings are applied.
 \sifitem{Contact Linear Basis}{Logical [False]}
 Uses a linear basis in the contact projector.
 \sifitem{Use Nodal Normal}{Logical [False]}
@@ -600,6 +609,9 @@ contact pressure.
 Contact type where the tangential contact set is the same as the normal contact set.
 \sifitem{Slip Contact}{Logical}
 Contact type where the tangential contact set is empty.
+\sifitem{Slide Contact}{Logical}
+Compatibility alias for \texttt{Slip Contact}. It is read only when
+\texttt{Slip Contact} is not present.
 \sifitem{Friction Contact}{Logical}
 Contact type where the tangential contact set is tuned after some conditions. This flag is not fully operational yet.
 \sifitem{Contact Type}{String [stick, tie, friction, slip, slide]}
