@@ -337,7 +337,7 @@ Including \texttt{PRINT} or \texttt{WRITE} statements to stdio in numeric-codes 
 \ttbegin
 CALL Info('FunctionName','The displayed message', level=\textit{levelnumber})
 \ttend
-The first string shall indicate which function the displayed message comes from. The second entry is a string that contains the message itself. The integer value  \texttt{\textit{levelnumber}} indicates the importance of the message, starting from 0 (most important). The maximum level of messages being displayed can be determined in the simulation section  of the solver input file
+The first string shall indicate which function the displayed message comes from. The second entry is a string that contains the message itself. The integer value  \texttt{\textit{levelnumber}} indicates the importance of the message, starting from 0 (most important); levels range from 0 to 31. If no level is given, \texttt{Info} uses level 4. The maximum level of messages being displayed can be determined in the simulation section  of the solver input file
 \ttbegin
 Max Output Level = 10
 \ttend
@@ -568,7 +568,7 @@ As for the user functions for bulk properties presented in section \ref{programm
 \begin{figure}[tbhp]
 \begin{center}
 \epsfig{figure=boundary, width=\textwidth,angle=0}
-\caption{\label{programming:fig:boundary} Possible constellations for boundaries and the normal vectors, $\vec{n}$ at element nodes. Mind, that for a body-body interface (case b) the default orientation of the surface normal may vary from element to element. At boundary points that have a discontinuous first derivative of the surface (i.e. at corners and edges), the evaluation of the normal at the same point for two adjacent boundary elements leads to different surface normals. Parent elements of boundary elements for the specific body are marked as filled.}
+\caption{\label{programming:fig:boundary} Possible constellations for boundaries and the normal vectors, $\vec{n}$ at element nodes. At boundary points that have a discontinuous first derivative of the surface (i.e. at corners and edges), the evaluation of the normal at the same point for two adjacent boundary elements leads to different surface normals. Parent elements of boundary elements for the specific body are marked as filled.}
 \end{center}
 \end{figure}
 
@@ -577,7 +577,16 @@ If the keyword for checking the directions in the function \texttt{NormalVector}
 \item In the case of an outside boundary the surface normal, $\vec{n}$, is always pointing outwards of the body.
 \item By default on a body-body boundary, the orientation is such that the normal points into the body with the lower body identifier. This is a purely geometric rule; it does not depend on the material parameters of the adjacent bodies.
 \end{itemize}
-In certain cases, if densities on both sides are either equal or varying functions of other variables, this may lead to a varying orientation of the surface. This effect and the effect of different directions of surface normal for the same point at surface corners and edges is depicted in Fig.~\ref{programming:fig:boundary}. Whereas the latter effect can only be dealt with by either producing smooth surfaces or averaging surface normals, the first problem can be overcome by providing the keyword \texttt{Normal Target Body} in the solver input file. This keyword defines the direction of the surface normals for the pre-defined subroutine \texttt{NormalVector}. For instance, the following sequence fixes the surface normal at boundary condition number 1 to point into body number 2
+At boundary points where the first derivative of the surface is discontinuous,
+that is at corners and edges, evaluating the normal for two adjacent boundary
+elements can give different surface normals; this effect is depicted in
+Fig.~\ref{programming:fig:boundary}. It can only be dealt with by producing
+smooth surfaces or averaging surface normals. The direction of the normal on a
+body-body boundary can be fixed explicitly by providing the keyword
+\texttt{Normal Target Body} in the solver input file. This keyword defines the
+direction of the surface normals for the pre-defined subroutine
+\texttt{NormalVector}. For instance, the following sequence fixes the surface
+normal at boundary condition number 1 to point into body number 2
 
 \ttbegin
 Boundary Condition 1
