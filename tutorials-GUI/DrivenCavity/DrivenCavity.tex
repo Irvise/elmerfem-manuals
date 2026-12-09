@@ -294,7 +294,8 @@ The ElmerGUI equation tab for SaveLine was previously shown in Figure \ref{fg:DC
 several of the fields, such as Filename, Polyline Coordinates, and Polyline Divisions.
 
 For Filename, enter a descriptive name such as `save-400.dat', which indicates the Reynolds number 400 case,
-with an extension such as `dat' or `csv'.  The file name and extension can be freely chosen.
+with an extension such as `dat' or `csv'.  The file name and extension can be freely chosen. A companion
+file with the suffix `.names' is written as well; it describes the contents of each data column.
 
 Filename Numbering and File Append are not used for this case, but can be used when multiple simulation runs
 are performed, such as a transient simulation.
@@ -306,7 +307,7 @@ Polyline Coordinates(n,DIM) Real
   Save the line consisting of line segments defined by two points (n = 2).
   There can be more than one set of points (n = 2; 4; 6; : : :) but as a
   line segment is defined by two points there must be an even number of points.
-Polyline Divisions(n/2,DIM) Integer
+Polyline Divisions(n/2) Integer
   The user may give the number of divisions for each polyline. This allows
   also the proper saving of discontinuous data. The size of this vector should
   be such that it is compatible with the number of lines.
