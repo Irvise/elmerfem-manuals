@@ -26,9 +26,11 @@ because it is not CutFEM in the sense of Burman et al.: there is no Nitsche
 coupling, no ghost penalty, and no cut-cell quadrature over a fictitious
 domain.  Instead, the method enriches the finite element space by adding
 degrees of freedom at the intersection points and solves a standard finite
-element problem on the resulting mesh.  The old name survives only in the
-experimental \texttt{ModelPDECutFEM} solver and in its \texttt{CutFEM}
-keyword.
+element problem on the resulting mesh.  The public solver and keyword names
+survive in the experimental \texttt{ModelPDECutFEM} solver and its
+\texttt{CutFEM} keyword, while the internal utilities still use
+\texttt{Cut*} names such as \texttt{CutInterfaceCheck}, \texttt{CutDof},
+and \texttt{CutPerm}.
 
 \paragraph{Status.}
 The SplitFEM route is the one that has regression tests in the source tree
@@ -51,8 +53,11 @@ or general high-order elements.
 Both methods use one scalar nodal field as the levelset.  Its zero value
 defines the interface.  The sign of the levelset determines on which side of
 the interface an element lies.  The field must exist as a variable in the
-mesh before the split is created; it can be produced by an initial
-condition, by an exported variable, or by another solver.
+mesh before the split is created.  It can be declared as an exported
+variable and initialized by an initial condition, or created by another
+solver that runs before the SplitFEM solver is activated.  In the shipped
+tests the levelset is an exported variable named \texttt{Surface} with a
+corresponding initial condition.
 
 The levelset is selected with the following keyword.  Although
 \texttt{SOLVER.KEYWORDS} also lists a solver-section variant, the SplitFEM
@@ -73,6 +78,14 @@ are controlled by \texttt{SplitFEM Inside Body} and
 \texttt{SplitFEM Outside Body}, described below.  The body index is used for
 material and body-force lookup of the split elements, so different materials
 may be used on the two sides if separate bodies and materials are defined.
+
+The original region being cut must nevertheless belong to a single body.
+\texttt{SetSplitFEMBodies} stores the first original body id it encounters
+and stops with the fatal message \texttt{Modify code to deal with several
+bodies!} if an element from a different original body is encountered
+(\texttt{SplitFEMUtils.F90:714-721}).  The synthetic inside/outside body
+indices may carry different materials, but the source mesh region itself
+cannot span several original bodies.
 
 \section{The SplitFEM method}
 \label{sec:splitfem}
@@ -219,8 +232,11 @@ condition on the solution.
 The levelset may be translated or moved normal to the interface.  These
 keywords are read from the \texttt{Simulation} section.  They operate on the
 one-dimensional isoline mesh and are therefore available for 2D meshes and
-extruded 3D meshes only; for a general 3D mesh a warning is issued and the
-levelset is kept fixed.
+extruded 3D meshes only.  In a general (non-extruded) 3D mesh the update
+returns early and the levelset is kept fixed.  A warning is issued only when
+a \texttt{Levelset Velocity} keyword is present or \texttt{SplitFEM normal
+move} is true; other moving-levelset keywords are silently ignored in that
+case.
 
 \sifbegin
 \sifitemnt{Simulation}{}
@@ -305,6 +321,28 @@ Write the actual split mesh to disk in a directory named
 \texttt{<mesh name>-split}.
 \sifend
 \sifend
+
+\subsection{Keyword-list coverage}
+
+\texttt{SOLVER.KEYWORDS} does not currently list every keyword that the
+SplitFEM implementation reads.  The missing entries include
+\texttt{SplitFEM Edge Epsilon}, \texttt{SplitFEM Extruded Mesh},
+\texttt{SplitFEM Passive Outside}, \texttt{SplitFEM Passive Inside},
+\texttt{SplitFEM bodyfitted}, \texttt{SplitFEM Mesh Output},
+\texttt{SplitFEM normal move}, \texttt{SplitFEM signed distance nonzero},
+\texttt{SplitFEM critical angle}, \texttt{SplitFEM node history},
+\texttt{SplitFEM check ls field}, \texttt{Copy Back Values},
+\texttt{SplitFEM Forbidden Boundary}, and the \texttt{Levelset Speed}
+keywords.  Only \texttt{isoline variable 1} and \texttt{project variable 1}
+are listed, although the implementation accepts any index.  Keyword checking
+may therefore report warnings for valid input.
+
+Some listed sections are also misleading: \texttt{Levelset Velocity 1} and
+\texttt{Levelset Velocity 2} are listed under \texttt{Material} but are read
+from \texttt{Simulation}; \texttt{Levelset Variable} is listed in both the
+solver and simulation lists but is read from \texttt{Simulation}; and
+\texttt{project variable 1} is listed under \texttt{Simulation} but is read
+from the solver section.
 
 \section{The ModelPDECutFEM solver}
 \label{sec:cutfem-modelpde}
@@ -444,11 +482,17 @@ current implementation.
 \sifend
 \sifend
 
-\section{A verified SplitFEM example}
+\section{A representative SplitFEM example}
 
-The following input is a condensed form of the regression case
-\texttt{fem/tests/SplitFEMPoisson4}.  It uses a triangular mesh, a circular
-initial levelset, and the tested \texttt{SplitFEM} route.  It is not a
+The following input is representative of the regression cases
+\texttt{fem/tests/SplitFEMPoisson3} and \texttt{SplitFEMPoisson4}.  It uses
+a triangular mesh, a circular initial levelset, and the tested
+\texttt{SplitFEM} route.  It is not an exact copy of a shipped case: the
+second solver of \texttt{SplitFEMPoisson4} and its second field have been
+removed, and the linear-solver settings have been simplified.  The
+\texttt{square-tri.grd} mesh and \texttt{ELMERSOLVER\_STARTINFO} file are
+shipped with those regression cases, not with this manual, so the listing is
+illustrative rather than a self-contained runnable directory.  It is not a
 \texttt{ModelPDECutFEM} example, because that solver has no working
 initialization at this revision.
 
@@ -556,7 +600,10 @@ The source tree contains the following SplitFEM regression tests:
 \end{itemize}
 The first six are marked with the \texttt{quick} and \texttt{splitfem}
 labels; the tetrahedral case is marked with the \texttt{splitfem} label.
-They exercise the \texttt{ModelPDE} and \texttt{ModelPDEhandle} paths.
+They exercise the \texttt{ModelPDE} path.  \texttt{ModelPDEhandle} supports
+the same SplitFEM mechanism
+(\texttt{fem/src/modules/ModelPDEhandle.F90:120}), but it has no SplitFEM
+regression test.
 
 There is no test for \texttt{ModelPDECutFEM}, and no test for the
 \texttt{CutFEM} keyword.  This is the main reason the prototype should not
