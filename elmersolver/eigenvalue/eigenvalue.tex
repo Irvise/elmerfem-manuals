@@ -184,8 +184,8 @@ Gives an offset in the eigenvalues. May be useful if the user is interested in e
 In practice the shift $\omega_0^2$ is achieved by defining $K:=K-\omega_0^2 M$ and solving the eigenvalues of this modified system.
 
 \sifitem{Eigen System Shift Im}{Real [0]}
-Imaginary part of the shift, used for complex shifts with
-\texttt{Eigen System Standard Form}.
+Imaginary part of the shift, used by the complex eigensolver together with
+\texttt{Eigen System Shift}.
 
 \sifitem{Eigen System Standard Form}{Logical [False]}
 Use the Euclidean inner product and solve the standard eigenvalue problem for
@@ -215,15 +215,16 @@ The accepted values are the same as for \texttt{Eigen System Select}.
 \sifitem{Geometric Stiffness}{Logical}
 Defines geometric stiffness (pre-stress) to be taken into account in eigen analysis. This
 adds the geometric stiffness to the stiffness matrix, so the eigenvalues are vibration
-frequencies of the prestressed structure. This feature is only available with the linear
-bulk elasticity solvers; it cannot be combined with \texttt{Stability Analysis},
-large deflection, UMAT or the neo-Hookean material.
+frequencies of the prestressed structure. It requires Cartesian coordinates and cannot be
+combined with \texttt{Stability Analysis}. With \texttt{ElasticSolve} it is additionally
+rejected together with large deflection, UMAT and the neo-Hookean material; \texttt{StressSolve}
+does not implement those three checks.
 \sifitem{Stability Analysis}{Logical}
 Defines stability analysis. The geometric stiffness is put, with a minus sign, in the mass
 slot instead of the density mass, so the eigenvalues are the load multipliers at which the
-stiffness loses definiteness (buckling). Cannot be combined with
-\texttt{Geometric Stiffness}. This feature is only available with the linear bulk
-elasticity solvers.
+stiffness loses definiteness (buckling). Requires Cartesian coordinates and cannot be
+combined with \texttt{Geometric Stiffness}. This feature is only available with the linear
+bulk elasticity solvers.
 
 \sifitem{Eigen System Damped}{Logical}
 Defines a damped eigen analysis. Damped eigen analysis is available with both iterative and
