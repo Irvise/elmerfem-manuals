@@ -610,12 +610,13 @@ keywords in the Solver section. \texttt{Second Kind Basis = Logical True}
 selects the second family (N\'ed\'elec's second kind for curl-conforming
 elements, the Brezzi--Douglas--Marini family for div-conforming elements).
 \texttt{Quadratic Approximation = Logical True} selects the second-order
-version of the first family. \texttt{Use Piola Transform = Logical True}
+version of the selected family. \texttt{Use Piola Transform = Logical True}
 selects the Piola-transformed implementation; several solvers require it for
 two-dimensional models. These keywords are solver-specific, so check the
 documentation of the solver in question. The background mesh must have the
-right polynomial order: for example, the second-kind basis of degree two
-requires six-node triangles or eight-node quadrilaterals.
+right polynomial order: for example, the lowest-order (degree-one) second-kind
+basis requires a quadratic background mesh with six-node triangles or eight-node
+quadrilaterals.
 
 
 
