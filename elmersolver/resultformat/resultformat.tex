@@ -84,8 +84,10 @@ Note that in the list of variables, vectors appear both as vectors
 (DOF > 1) and separate components (DOF = 1). In the binary positions file the
 variable names written after the header are those of the scalar (DOF = 1)
 output variables.
-Format version 3 adds the field size, permutation size, DOF count and equation
-name to each header line; versions 1 and 2 contain only the name.
+Format versions 1 and 2 give the variable name and its DOF count (with the
+historical \texttt{:fs} suffix). Version 3 adds the field size, permutation
+size and equation name, and a colon-delimited layout. The DOF count was already
+present in the older versions.
 
 \subsection{Timesteps}
 
@@ -198,9 +200,10 @@ This case is stored as
 
 \section{File naming and cyclic output}
 
-The native result file is selected with \texttt{Output File} in the Simulation
-section. If the keyword is absent, no result file is written. In parallel each
-process appends its partition index to the name, so
+The native result file is selected with \texttt{Output File}. It is normally
+given in the Simulation section, but a Solver section may override it for that
+solver's mesh. If the keyword is absent from both places, no result file is
+written. In parallel each process appends its partition index to the name, so
 \texttt{Output File = "case.result"} produces \texttt{case.result.0},
 \texttt{case.result.1}, and so on.
 
@@ -208,6 +211,7 @@ Two optional keywords change the naming. \texttt{Output File Cycle} (integer)
 keeps a fixed number of result files and cycles over them; the files are named
 \textit{name}\_\textit{N}\texttt{nc}. \texttt{Separate Results Files} (logical)
 writes one independent file per save with the same \textit{N}\texttt{nc} suffix.
+Both are read from the same solver-or-Simulation list as \texttt{Output File}.
 \texttt{Output File Each Timestep} (logical) appends the timestep number to the
 output name and resets the save counter.
 
