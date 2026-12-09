@@ -10,8 +10,11 @@ In parallel computations a partitioned mesh is stored in a subdirectory named
 \texttt{partitioning.N}, where \texttt{N} is the number of partitions. The
 files of partition \texttt{n} are named \texttt{part.n.header},
 \texttt{part.n.nodes}, \texttt{part.n.elements}, \texttt{part.n.boundary} and
-\texttt{part.n.shared}. The unpartitioned \texttt{mesh.*} files are also kept in
-the mesh directory.
+\texttt{part.n.shared}. When an existing mesh is partitioned in place, the
+unpartitioned \texttt{mesh.*} files remain in the input mesh directory. When a mesh
+is generated directly from a geometry with partitioning enabled, only the
+\texttt{partitioning.N} directory is written and no \texttt{mesh.*} files are
+created.
 
 In the mesh files numeric codes are used for distinguishing  
 different element types. For the element type codes and the node numbering order 
@@ -37,10 +40,11 @@ as sorted into different element types.
 The type count includes both bulk and boundary element types.
 In a partitioned header file one additional line follows the type list:
 \begin{verbatim}
-shared-nodes 0
+37 0
 \end{verbatim}
-where the first integer is the number of nodes shared with other partitions.
-The second value is a historical placeholder and is written as zero.
+The first integer is the number of nodes shared with other partitions; the
+second value is a historical placeholder and is written as zero. The line
+contains only these two integers, with no literal label.
 
 For example, the following header file
 \begin{verbatim}
