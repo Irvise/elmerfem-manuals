@@ -36,17 +36,26 @@ it may sometimes be a good choice to transfer the forces directly in the nodal f
 % the most accurate <---- certain assertion ??
 the consistent way to compute the forces resulting from the solution of the discrete system. 
 \sifbegin
-  \sifitemnt{Body Force}{bf id}  
+  \sifitemnt{Body Force}{bf id}
 \sifbegin
-      \sifitem{Varname Load }{Real}
+      \sifitem{Varname Load}{Real}
       This can be used to specify directly the entries of the right-hand side vector in the linear system.
 %      Sets the given value to the r.h.s. of the matrix equation related to the solution of the variable. Note that this
-%     value is a nodal quantity. 
-     The nodal loads are given exactly as the Dirichlet conditions except that 
+%     value is a nodal quantity.
+     The nodal loads are given exactly as the Dirichlet conditions except that
      a string \texttt{Load} is attached to the name of the variable occurring in the place of {\tt Varname}.
+     For a vector-valued field the components may be given separately with
+     \texttt{Varname Load 1}, \texttt{Varname Load 2}, \ldots, or together with
+     \texttt{Varname Load DOFs}.
   \sifend
 \sifend
 
+\noindent
+The same keyword may be given in a \texttt{Boundary Condition} section. The load is then
+applied to the nodes of the target boundary. In addition, the \texttt{Target Nodes} and
+\texttt{Target Coordinates} keywords may be used to give point loads on separately selected
+nodes, exactly as for the Dirichlet conditions. For a complex system the imaginary part of
+a point load is given with \texttt{Varname Load im}.
 
 \section{Computing nodal loads}
 
@@ -63,10 +72,35 @@ for heat equation they are expressed in Watts and for electrostatic equation in 
 \sifbegin
   \sifitemnt{Solver}{solver id}
   \sifbegin
-    \sifitem{Calculate Loads}{Logical True}
+    \sifitem{Calculate Loads}{Logical [False]}
      This keyword activates the computation of nodal loads.
      The resulting values will be saved to the variable the name of which is derived from the primary variable
-     name by adding the suffix \texttt{Loads} to it. 
+     name by adding the suffix \texttt{Loads} to it.
+     The keyword is set automatically when \texttt{Calculate Boundary Fluxes} is active.
+     If the \texttt{Loads} variable has been created by other means, the loads are computed unless
+     this keyword is explicitly set to \texttt{False}.
+    \sifitem{Calculate Loads Slot}{String}
+     Selects which assembled system is stored for the load computation. The value
+     \texttt{bulk assembly} stores the system after the bulk assembly and
+     \texttt{boundary assembly} after the boundary assembly. Without this keyword the bulk
+     system is stored when \texttt{Calculate Loads} is active.
+    \sifitem{Calculate Loads Ignore Periodic}{Logical [False]}
+     Removes the contribution of the periodic projectors from the computed nodal loads.
+    \sifitem{Calculate Residual}{Logical [False]}
+     Computes the residual $r=b-Ax$ into the variable \texttt{Varname Residual} in the same
+     way as the nodal loads. As with \texttt{Calculate Loads}, the computation is active by
+     default if the variable exists.
+    \sifitem{Calculate Boundary Fluxes}{Logical [False]}
+     Sums the nodal loads over each boundary condition and writes the result to the log.
+     It also activates \texttt{Calculate Loads}. The keyword is only implemented for nodal
+     degrees of freedom; edge and face degrees of freedom are not supported.
+  \sifend
+
+  \sifitemnt{Boundary Condition}{bc id}
+  \sifbegin
+    \sifitem{Calculate Boundary Flux}{Logical [False]}
+     Restricts \texttt{Calculate Boundary Fluxes} to the boundaries where this flag is set.
+     If the keyword is not present on any boundary, all boundaries are included.
   \sifend
 \sifend
 
@@ -88,12 +122,19 @@ $\bar{g} = f_i/w_i$.
 \sifbegin
   \sifitemnt{Solver}{solver id}
   \sifbegin
-    \sifitem{Calculate Weights}{Logical True}
-    This keyword activates the computation of the nodal weights $w_i$.
+    \sifitem{Calculate Weights}{Logical [False]}
+    This keyword activates the computation of the nodal weights $w_i$ over the bulk elements.
+    The result is saved to the variable \texttt{Varname Weights}.
+    A mask may be given in a \texttt{Body Force} section with the keyword
+    \texttt{Calculate Varname Weights}; only the elements where the mask is present are included.
+    \sifitem{Calculate Boundary Weights}{Logical [False]}
+    Computes the corresponding weights over the boundary elements into the variable
+    \texttt{Varname Boundary Weights}. The mask keyword in a \texttt{Body Force} or
+    \texttt{Boundary Condition} section is \texttt{Calculate Varname Boundary Weights}.
+    The boundary weights are used together with \texttt{Calculate Boundary Fluxes} to form the
+    boundary flux field \texttt{Varname Boundary Flux}.
   \sifend
 \sifend
-
-
 
 
 \section{Energy norm}
@@ -112,10 +153,12 @@ when $A_0$ is a Hermitian matrix, satisfying $A_0^H = A_0$.
 \sifbegin
   \sifitemnt{Solver}{solver id}
 \sifbegin
-   \sifitem{Calculate Energy Inner Product}{Logical True}
-   This activates the computation of the energy inner product. The result $E$ will be written to the \texttt{Simulation} 
+   \sifitem{Calculate Energy Inner Product}{Logical [False]}
+   This activates the computation of the energy inner product. The result $E$ will be written to the \texttt{Simulation}
    block with name \texttt{res:~VarName Energy inner product} so that the SaveScalars subroutine may be used to save the result.
+   For a complex system the imaginary part is written as \texttt{res:~VarName Energy inner product im}.
    This computation may only be performed when the loads are also computed.
+   The keyword \texttt{Calculate Energy Norm} is a synonym.
 \sifend
 \sifend
 
