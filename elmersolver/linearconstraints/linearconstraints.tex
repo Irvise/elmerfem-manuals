@@ -82,10 +82,15 @@ This flag introduces contact BCs that results in linear constraints.
 \sifitem{Mortar BCs Additive}{Logical [False]}
 Sums the constraint rows of several mortar conditions that share degrees of freedom instead of
 letting the last condition overwrite the previous ones. This is required for a well-posed
-constrained system when the constraints overlap.
+constrained system when the constraints overlap. It is enabled automatically when more than
+one mortar matrix is present and \texttt{Eliminate Linear Constraints} is active. It is also
+enabled automatically when \texttt{Apply Conforming BCs} is active, even when only one
+mortar matrix is present.
 \sifitem{Apply Integral BCs}{Logical [False]}
-Introduces integral (flux) constraints. The constraint type is selected on the boundary with
-\texttt{Integral BC}.
+Introduces integral constraints. The constraint type is selected on the boundary with
+\texttt{Integral BC} for an integral (mean-value) constraint, or with
+\texttt{Flux Integral BC} for a Robin-type flux integral constraint. The latter also accepts
+\texttt{Flux Integral BC Axi Correction} to apply the axisymmetric metric correction.
 \sifitem{Export Lagrange Multiplier}{Logical [False]}
 If linear constraints are involved, this defines whether the related Lagrange multipliers should be saved as a field.
 Often this field has a useful physical interpretation.
@@ -115,10 +120,10 @@ This could be applicable if we use the keywords \texttt{Discontinuous Boundary} 
 and the constraint equation involves the diagonal. In this way both the Lagrange multiplier and the slave dofs
 can be eliminated.
 \sifitem{No Explicit Constrained Matrix}{Logical [False]}
-Does not assemble the constraint matrix explicitly. The constraints are applied directly to the
-collection matrix during the elimination. This is used together with
-\texttt{Eliminate Linear Constraints} for large problems where storing the full constraint block
-would be expensive.
+Avoids creating a separate explicit copy of the constraint matrix. The constraints are still
+assembled in \texttt{StiffMatrix \% ConstraintMatrix}; this flag attaches that matrix directly to
+the collection matrix instead of rebuilding an explicit collection block. It is used with
+\texttt{Eliminate Linear Constraints} for large problems where the extra copy would be expensive.
 \sifitem{Nonlinear System Convergence Without Constraints}{Logical [False]}
 Taking into account the linear constraints (i.e.\ the Lagrange multipliers) in the nonlinear system norm may have
 a large impact on the value. Often it is preferable just to study the norm of the solution and neglect the
