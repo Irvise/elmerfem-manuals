@@ -164,9 +164,11 @@ block preconditioning is
 \ttbegin
    Block Preconditioner\index{Block Preconditioner} = Logical True
 \ttend
-Block preconditioning is the default mode; set the keyword to \texttt{False}
-to disable it and use the outer linear solver directly on the monolithic
-matrix.
+Block preconditioning is the default mode. Setting the keyword to
+\texttt{False} selects the block-standard iteration, in which the blocks are
+solved one by one with their own linear solvers (block Jacobi or Gauss-Seidel
+iteration). It does not select a monolithic solve; the monolithic path is
+chosen with \texttt{Block Monolithic = Logical True}.
 
 \noindent
 Since the section for the master solver is also used to specify a linear
@@ -208,8 +210,8 @@ instead of the default diagonal block preconditioner. \texttt{Block Order}
 gives the order in which the blocks are visited; its size must equal the number
 of blocks. \texttt{Block Relaxation Factor} under-relaxes the block updates.
 \texttt{Block Scaling} scales the diagonal blocks before they are used.
-\texttt{Block Prec Reuse} reuses the block preconditioners between nonlinear
-iterations. A Schur complement preconditioner is selected with
+\texttt{Block Prec Reuse} copies the preconditioner of the first block to the
+other blocks or components. A Schur complement preconditioner is selected with
 \texttt{Block Schur = Logical True} or by giving keywords with the
 \texttt{Schur Operator} prefix; \texttt{Schur Multiplier $i$} may then scale
 the contribution of block $i$.
