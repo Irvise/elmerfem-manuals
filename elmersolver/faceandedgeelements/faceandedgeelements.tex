@@ -268,6 +268,14 @@ coordinate system.
 
 \sifend
 
+\noindent
+The component index is separated from the brace by a space, as in
+\texttt{Q \{f\} 1}, \texttt{Q \{f\} 2} and \texttt{Q \{f\} 3}. If the solver
+variable is a vector with several components, the brace follows the component
+name instead, for example \texttt{E re \{f\} 1}. A scalar keyword without a
+component index, \texttt{Q \{f\}}, is meaningful only for elements whose
+normal trace has a single scalar unknown.
+
 
 
 
@@ -279,12 +287,15 @@ can be written as a mixed problem such that the problem consists of finding simu
 $\tensor{q} = \grad u$ in $\tensorspace{H}(\mathrm{div},\Omega)$. For examples of using this mixed formulation 
 see the files in the directories
 \begin{itemize}
-\item {\tt ../trunk/fem/tests/MixedPoisson2D}
-\item {\tt ../trunk/fem/tests/MixedPoisson3D}
-\item {\tt ../trunk/fem/tests/RaviartThomas2D}
-\item {\tt ../trunk/fem/tests/BDM2D}
-\item {\tt ../trunk/fem/tests/RaviartThomas3D}
-\item {\tt ../trunk/fem/tests/BDM3D}
+\item {\tt fem/tests/MixedPoisson2D}
+\item {\tt fem/tests/MixedPoisson3D}
+\item {\tt fem/tests/MixedPoisson3D\_Brick}
+\item {\tt fem/tests/RaviartThomas2D}
+\item {\tt fem/tests/BDM2D}
+\item {\tt fem/tests/RaviartThomas3D}
+\item {\tt fem/tests/BDM3D}
+\item {\tt fem/tests/FaceElement2D\_BCs}
+\item {\tt fem/tests/FaceElement3D\_BCs}
 \end{itemize}
 contained in the source code repository of Elmer.
 
@@ -579,12 +590,32 @@ are computed as
 
 This option gives a short construct for specifying a homogeneous Dirichlet constraint in connection with the edges, as
 in this case the suitable value $\hat g_{\tau}=0$ does not depend on the orientation of $\tensor{\tau}$.
-However, this keyword should not be used if a nonhomogeneous Dirichlet constraint is needed or if
+However, this keyword should not be used if a nonhomogeneous Dirichlet constraint is needed or if 
 additional degrees of freedom associated with the element faces are present (that is,
 this feature should not be used for elements of the second degree or elements from the optimal family).
 Instead one should then use the generic construct to specify the vector $\tensor{g}$.
 
 \sifend
+
+\noindent
+For a vector-valued variable the component name precedes the brace, for
+example \texttt{E re \{e\} 1}, and the component index follows the brace after a
+space. The scalar option \texttt{U \{e\}} applies to a variable with a single
+component.
+
+\subsection{Selecting the element family}
+
+The actual element family and polynomial degree are selected with logical
+keywords in the Solver section. \texttt{Second Kind Basis = Logical True}
+selects the second family (N\'ed\'elec's second kind for curl-conforming
+elements, the Brezzi--Douglas--Marini family for div-conforming elements).
+\texttt{Quadratic Approximation = Logical True} selects the second-order
+version of the first family. \texttt{Use Piola Transform = Logical True}
+selects the Piola-transformed implementation; several solvers require it for
+two-dimensional models. These keywords are solver-specific, so check the
+documentation of the solver in question. The background mesh must have the
+right polynomial order: for example, the second-kind basis of degree two
+requires six-node triangles or eight-node quadrilaterals.
 
 
 
