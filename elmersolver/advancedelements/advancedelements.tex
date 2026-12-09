@@ -27,6 +27,13 @@ Each solver specification in the sif file may contain an additional command of t
 
 \noindent
 where the string between the quotation marks controls what degrees of freedom (DOFs) are allocated.
+The keyword is normally given in a Solver section. It may also be given in an
+Equation section, in which case it applies to all solvers using that equation,
+and a Body section may override it for a given solver with
+\texttt{Solver $n$: Element = "..."}. If an Equation section does not contain a
+plain \texttt{Element} keyword, it may instead carry
+\texttt{Element\{$n$\} = "..."} to give a different definition for solver $n$.
+A definition in a Solver section takes precedence over an Equation section.
 The specification string can contain the following parts:
 
 \begin{itemize}
@@ -52,4 +59,34 @@ controls the number of
 the local DOFs associated with the element interiors in a manner that depends on the element shape
 (tetrahedron, pyramid, prism or brick).
 
+\item {\tt "d:$D$"} to create $D$ discontinuous DOFs per element. A zero value
+is normalized internally to the default negative value; activate
+discontinuous Galerkin with the \texttt{Discontinuous Galerkin} keyword rather
+than with {\tt d:0}.
+
+\item {\tt "p:$P$"} to create a hierarchic p-element approximation of order
+$P$. The value may also be a MATC function name written as {\tt "p:\%$f$"};
+the function is then evaluated at the element centroid with the argument
+vector $(body,x,y,z)$ and must return the polynomial order.
+
 \end{itemize}
+
+A definition applies to all element families by default. It may be restricted
+to one family by prefixing the definition with \texttt{point}, \texttt{line},
+\texttt{tri}, \texttt{quad}, \texttt{tetra}, \texttt{pyramid}, \texttt{prism}
+or \texttt{brick}. The special prefixes \texttt{tri\_face} and
+\texttt{quad\_face} target triangular and quadrilateral faces. Several
+family-specific definitions are separated by a minus sign, as in
+{\tt "-quad\_face b:2 -tri\_face b:1"}. A definition without a family prefix
+applies to all basic families.
+
+For example, the following creates one nodal DOF, two DOFs on every edge and
+one interior DOF, and uses a p-approximation of order two on tetrahedra:
+\ttbegin
+  Element = "n:1 e:2 b:1 -tetra p:2"
+\ttend
+The \texttt{n:$N$} form with $N>1$ allocates several nodal DOFs, but the
+generic Dirichlet boundary condition path handles only the standard nodal
+component. To constrain the additional nodal DOFs, use the \texttt{\{n\}}
+construct, for example \texttt{U \{n\} 2 = Real 0.0}, as described in the
+solver-specific documentation.
