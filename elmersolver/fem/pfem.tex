@@ -88,9 +88,13 @@ family-specific part is introduced by a hyphen. For example,
 bubble and a quadratic bubble on triangular faces.
 When an equation section serves several solvers, the definitions can be given
 solver-wise with \texttt{Element\{1\}}, \texttt{Element\{2\}} and so on; a
-body-section form \texttt{Solver 1: Element = "p:2"} is also accepted. A
-definition given in the solver section has priority over the equation and body
-forms.
+body-section form \texttt{Solver 1: Element = "p:2"} is also accepted. The
+lookup order is: a body-specific \texttt{Solver N: Element} is applied first,
+then an equation \texttt{Element\{N\}} may override the solver-section
+definition, and finally a plain equation \texttt{Element} is used only when the
+solver section did not define one. Thus \texttt{Solver N: Element} and
+\texttt{Element\{N\}} override the solver-section definition for the flags they
+name; a plain solver-section \texttt{Element} acts as the default.
 %A more advanced \Idx{element definition command} is needed if the user wants to specify the approximation degree solver-wise. One may define for example\\
 %
 %\noindent
@@ -194,12 +198,12 @@ A $p$-element passed to the Elmer Gaussian point generator \texttt{GaussPoints} 
 \begin{equation}
 n=p_m+1
 \end{equation}
-and raises $n$ to the power of the element dimension to get the total number of integration points. Thus a polynomial of degree $2p_m$ is integrated exactly. For the default serendipity quadrilateral elements, special economic rules with 8, 12, 20, 36, 45 or 60 points are used in place of the tensor-product rule when $2\le p_m\le 7$. These economic rules are not used for elements carrying an explicit bubble augmentation with a lower-order base.
+and raises $n$ to the power of the element dimension to get the total number of integration points. Thus a polynomial of degree $2p_m$ is integrated exactly. For the default serendipity quadrilateral elements, \texttt{PDefs \% GaussPoints} is instead one of the economic counts 8, 12, 20, 36, 45 or 60 when $2\le p_m\le 7$. The nominal 12-point rule is never actually used by \texttt{GaussPoints}; it is replaced by the 16-point rule, so the effective counts are 8, 16, 20, 36, 45 and 60. These economic rules are not used for elements carrying an explicit bubble augmentation with a lower-order base.
 
 If the integrand includes a non-constant factor, i.e.\ $\int_K \alpha\,\phi_i\phi_j\,dK$ where $\alpha$ is a function of degree $k$, the default quadrature may not be accurate enough. In solvers that use the standard adaptive integration helper, the number of integration points can then be increased from the solver section with the keywords
 \begin{itemize}
 \item \texttt{Number of Integration Points}, an integer giving an explicit point count;
-\item \texttt{Relative Integration Order}, an integer offset added to the per-direction count;
+\item \texttt{Relative Integration Order}, an integer offset added to the per-direction count for a $p$-element; for a non-$p$ element only $-1$, $0$ and $+1$ select the tabulated rules, and other values are fatal;
 \item \texttt{Bulk Relative Integration Order} and \texttt{Boundary Relative Integration Order}, which set the offset separately for bulk and boundary elements;
 \item \texttt{Element Integration Points} and \texttt{Element Relative Integration Order}, string-valued rules that give a separate count or offset for each element family.
 \end{itemize}
@@ -207,7 +211,8 @@ The last two use the syntax of the \texttt{Element} definitions, for example
 \texttt{Element Integration Points = "-tri 7 -quad 9"}. The adaptive variants
 \texttt{Adaptive Integration Variable}, \texttt{Adaptive Integration Points},
 \texttt{Adaptive Integration Order}, \texttt{Adaptive Integration Lower Limit},
-\texttt{Adaptive Integration Upper Limit} and \texttt{Adaptive Integration Split}
+\texttt{Adaptive Integration Upper Limit}, \texttt{Adaptive Integration Split}
+and \texttt{Adaptive Integration Split Limit}
 can select the rule elementwise from a nodal variable.
 
 \subsection{Boundary conditions}
@@ -303,7 +308,7 @@ associated; \texttt{isPElement} is not a field of \texttt{Element\_t}.
 
 For boundary elements \texttt{localNumber} defines which local edge or face number the boundary element has with respect to its parent element; \texttt{localParent} points to that parent.
 
-\texttt{GaussPoints} defines the number $n$ of the Gauss points for the element. The value is calculated from $n=(p_m+1)^d$, where $d$ is the element dimension and $p_m$ the maximum polynomial degree. It corresponds to the requirement that a polynomial of degree $2p_m$ is integrated accurately.
+\texttt{GaussPoints} stores the number $n$ of the Gauss points for the element. Normally $n=(p_m+1)^d$, where $d$ is the element dimension and $p_m$ the maximum polynomial degree, corresponding to exact integration of a polynomial of degree $2p_m$. For serendipity quadrilateral $p$-elements with $2\le p_m\le 7$ it is instead one of the economic counts 8, 12, 20, 36, 45 or 60; when the quadrature is actually generated the nominal 12 is replaced by 16. For a boundary element whose copied count is zero, \texttt{GaussPoints} falls back to the rule of the element type, so the stored count is not always used directly.
 
 \texttt{Serendipity} selects the serendipity variant of the $p$-basis. It is
 \texttt{.TRUE.} by default and can be changed for the whole simulation with the
