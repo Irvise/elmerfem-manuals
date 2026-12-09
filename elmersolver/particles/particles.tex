@@ -145,12 +145,17 @@ the cell diameter is twice \texttt{Particle Cell Radius}, or
 \texttt{sphere random} method uses \texttt{Initial Sphere Radius} and the
 three-component \texttt{Initial Sphere Center}.
 
-Particles may be restricted to a part of the mesh with
+Particles may in principle be restricted to a part of the mesh with
 \texttt{Initialization Condition Variable} or
-\texttt{Initialization Mask Variable}.  The condition variable selects
-nodes or elements with a non-negative value (a positive permutation is
-required); the mask variable selects the entries with a nonzero
-permutation.  The variable must already exist in the mesh.
+\texttt{Initialization Mask Variable}.  The condition variable is meant
+to select nodes or elements with a non-negative value, and the mask
+variable the entries with a nonzero permutation.  In the current
+implementation, however, the mask index is only built for the literal
+method names \texttt{nodal} and \texttt{elemental}, while the implemented
+methods are \texttt{nodal ordered} and \texttt{elemental ordered}.
+With the documented methods the mask is not applied, and the mask index
+may be left unset.  Treat these two mask keywords as non-functional in
+this version; see Section~\ref{sec:particles:limitations}.
 \texttt{Particle Initialization Weight} is a body-force field that can
 be used by \texttt{elemental random} initialization to favour regions
 with a large positive weight.
@@ -211,7 +216,9 @@ determine the step:
 \item \texttt{Timestep Courant Number}: a step based on the local element
   size and the characteristic speed;
 \item \texttt{Timestep Unisotropic Courant Number}: the same idea using
-  the element size in each Cartesian direction;
+  the element size in each Cartesian direction.  This option is only
+  evaluated when \texttt{Particle Dt Constant = False}; with the default
+  constant timestep the code stops with a fatal error.
 \item \texttt{Max Cumulative Time}: the total time is divided into
   \texttt{Max Timestep Intervals} steps.
 \end{itemize}
@@ -322,8 +329,8 @@ also active.  The second-order Runge--Kutta method may be problematic in
 parallel; the gradient correction is the recommended alternative there.
 
 \texttt{Max Integration Time} retires particles whose accumulated
-particle time exceeds the given value.  This is useful for closed
-recirculation zones and regions of very small velocity.
+particle time reaches or exceeds the given value.  This is useful for
+closed recirculation zones and regions of very small velocity.
 \texttt{Particle Min Speed} freezes particles whose interpolated speed is
 below the given value; the default is the machine epsilon.
 
@@ -432,8 +439,8 @@ value per group.  \texttt{Particle Mass} is used by gravity and is
 required by the second-order update and by collisions; \texttt{Particle
 Radius} is required by buoyancy, collisions and wall contact;
 \texttt{Particle Charge} is required by electric and magnetic fields;
-\texttt{Particle Drag Coefficient} is required whenever a velocity field
-is used.
+\texttt{Particle Drag Coefficient} is required whenever
+\texttt{Velocity Variable Name} is given.
 
 The external fields are selected by name:
 \begin{itemize}
@@ -499,9 +506,13 @@ The interaction models are switched on in the \texttt{Solver} section:
   \texttt{Box Particle Contact = True} are cheaper alternatives for a
   rectangular or hexahedral domain.  The active directions can be
   restricted with \texttt{Box Contact Directions}.
-\item \texttt{Box Particle Periodic = True} maps particles leaving the
-  bounding box back to the opposite side.  The directions may be
-  restricted with \texttt{Box Periodic Directions}.
+\item \texttt{Box Particle Periodic = True} is meant to map particles
+  leaving the bounding box back to the opposite side.  The directions may
+  be restricted with \texttt{Box Periodic Directions}.  In the current
+  implementation only the lower-side mapping works: the upper-side branch
+  computes a corrected coordinate but stores the unchanged value, so
+  particles leaving through a maximum side are not mapped.  See
+  Section~\ref{sec:particles:limitations}.
 \end{itemize}
 The box methods use the global particle bounding box, not the boundary
 condition list.  The generic wall methods below are needed for an
@@ -585,9 +596,11 @@ data to nodal fields.  The fields are selected with \texttt{Field 1},
 \end{tabular}
 \end{center}
 A name beginning with \texttt{particle} selects an existing particle
-variable.  The generated variable is named \texttt{Particle} followed by
-the field name, for example \texttt{Particle Weight} and
-\texttt{Particle Kinetic Energy}.  With a group field the name also
+variable.  For the built-in fields the generated variable is named
+\texttt{Particle} followed by the field name, for example
+\texttt{Particle Weight} and \texttt{Particle Kinetic Energy}.  For an
+existing \texttt{particle...} variable the projection writes that
+variable under its existing name.  With a group field the name also
 contains the group name, for example \texttt{Particle Weight A}.
 
 The projection is a nodal accumulation with the finite-element basis
@@ -630,7 +643,8 @@ and \texttt{Gmsh Format}.  \texttt{Filename Prefix} gives the file
 prefix; the default is \texttt{particles}.  The main output controls are:
 \begin{itemize}
 \item \texttt{Filename Particle Numbering} or
-  \texttt{Filename Timestep Numbering} selects the file numbering.
+  \texttt{Filename Timestep Numbering} selects the file numbering.  The
+  two switches are mutually exclusive; setting both is a fatal error.
 \item \texttt{Particle Save Fraction}, \texttt{Particle Save Number} and
   \texttt{Particle Save Group} select a subset of the particles for
   visualization.
@@ -653,12 +667,16 @@ not change the particle motion.
 The following input file runs a small two-dimensional
 \texttt{ParticleDynamics} problem.  The particles start at rest in a
 random box, fall under gravity, and are projected to the fields
-\texttt{Particle Weight} and \texttt{Particle Kinetic Energy}.  The
-boundary is an outlet, so particles that leave the square are removed.
+\texttt{Particle Weight} and \texttt{Particle Kinetic Energy}.  A
+\texttt{ResultOutputSolver} writes the projected fields to
+\texttt{particles\_case.vtu}.  The boundary is an outlet, so particles
+that leave the square are removed.
 The mesh is assumed to be in the directory \texttt{square} (for example
 from \texttt{ElmerGrid 1 2 square}).
 
 \ttbegin
+Check Keywords Warn
+
 Header
   Mesh DB "." "square"
 End
@@ -681,7 +699,7 @@ Body 1
 End
 
 Equation 1
-  Active Solvers(1) = 1
+  Active Solvers(2) = 1 2
 End
 
 Solver 1
@@ -705,6 +723,14 @@ Solver 1
   Field 2 = String "kinetic energy"
 
   Particle Info = Logical True
+End
+
+Solver 2
+  Exec Solver = After All
+  Equation = String "ResultOutput"
+  Procedure = "ResultOutputSolve" "ResultOutputSolver"
+  Output File Name = "particles_case"
+  Output Format = "vtu"
 End
 
 Material 1
@@ -751,6 +777,19 @@ should be kept in mind when reading older documentation:
 \item \texttt{Particle Friction} is read by the particle contact routine
   but the damping force is set to zero in the current implementation.  It
   has no effect.
+\item Initialization masks are effectively non-functional in this
+  version.  The mask index is built only for the literal strings
+  \texttt{nodal} and \texttt{elemental}, not for the implemented
+  \texttt{nodal ordered} and \texttt{elemental ordered} methods.  With
+  the documented names the mask is not applied and the mask index may be
+  left unset.
+\item \texttt{Timestep Unisotropic Courant Number} requires
+  \texttt{Particle Dt Constant = False}.  With the default constant
+  timestep the code stops with a fatal error.
+\item \texttt{Box Particle Periodic} only maps the lower side in the
+  current implementation.  The upper-side branch computes a corrected
+  coordinate but stores the unchanged value, so particles leaving through
+  a maximum side are not mapped.
 \item \texttt{Particle To Field Mode} is obsolete and causes a fatal
   error.  Use the \texttt{Field i} list.
 \item \texttt{Particle Interact} is a hook for a solver-supplied wall
@@ -770,6 +809,20 @@ should be kept in mind when reading older documentation:
 \item The Models Manual says that \texttt{Particle Fixed Condition} is
   active for a positive value.  The code freezes particles for zero as
   well; only a negative value leaves the particle free.
+\item The Models Manual says that \texttt{Initialization Condition
+  Variable} selects a nonzero permutation.  The implementation instead
+  accepts a non-negative value (a nonzero permutation is still required).
+\item The Models Manual says that \texttt{Initialization Mask Variable}
+  selects a positive value.  The implementation uses the nonzero
+  permutation and does not test the value.
+\item The Models Manual says that \texttt{ParticleAdvector} enforces
+  \texttt{Coordinate Initialization Method} to \texttt{nodal ordered} and
+  \texttt{Particle Node Fraction} to one.  In practice the advector
+  derives its initialization method and particle count from the type and
+  size of the \texttt{AdvectorData} variable.
+\item The Models Manual reverses the meanings of \texttt{Max Timestep
+  Size} and \texttt{Min Timestep Size}.  The implementation applies the
+  maximum as the upper bound and the minimum as the lower bound.
 \item The implementation default for \texttt{Particle Accurate At Face}
   is \texttt{False}.  Older example comments that assume a true default
   should not be trusted; enable the keyword explicitly when the accurate
