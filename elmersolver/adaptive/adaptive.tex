@@ -141,9 +141,10 @@ quality Delaunay triangulations. In the latter alternative not only mesh
 refinement is possible, but also local adaptive coarsening. The built-in
 adaptive splitter supports only first-order triangles (303); it stops with a
 fatal error for any other element type. This is a different feature from the
-mesh multiplication utility, which supports first-order triangles (303),
-quadrilaterals (404), tetrahedra (504), wedges (706) and hexahedra (808), but
-not lines or pyramids.
+mesh multiplication utility, which copies first-order points (101) unchanged
+and splits first-order lines (202), triangles (303), quadrilaterals (404),
+tetrahedra (504), wedges (706) and hexahedra (808); it does not support
+pyramids.
 
 \section{Keywords related to the adaptive solution}
 \end{versiona}
@@ -341,15 +342,16 @@ SUBROUTINE MySolver( Model,Solver,Timestep,TransientSimulation )
 ElmerSolver has an optional library-adaptivity path that can pick up the
 residual procedures from the solver binary. It is compiled only when the
 non-default preprocessor macro \texttt{LIBRARY\_ADAPTIVITY} is defined; the
-normal repository build does not define it. The path must also be enabled by
-\texttt{Library Adaptivity = Logical True} in the solver section. When both
-conditions hold, ElmerSolver looks for the symbols
+normal repository build does not define it. The path is requested with
+\texttt{Library Adaptivity = Logical True} in the solver section. If the
+keyword is absent, no automatic path is used. If the keyword is true but the
+code was built without \texttt{LIBRARY\_ADAPTIVITY}, the run stops with a fatal
+error. When both conditions hold, ElmerSolver looks for the symbols
 \texttt{MySolver\_inside\_residual}, \texttt{MySolver\_edge\_residual} and
 \texttt{MySolver\_boundary\_residual} and calls them after the solve when
 \texttt{Adaptive Mesh Refinement} is active. All three symbols must be present.
-If the procedures are not exported with those names, or if the library path
-was not built, the manual call below is required; otherwise adaptivity is
-silently inactive.
+If any of them is missing, no automatic refinement is performed and the manual
+call below is required.
 
 After these fixed declarations we may proceed normally by defining the local
 variables, allocate memory for local tables, integrate the stiffness matrix,
