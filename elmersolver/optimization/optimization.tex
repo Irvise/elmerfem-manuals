@@ -1084,6 +1084,12 @@ worth checking when an input file behaves unexpectedly.
   is not read.  The implemented keyword is \texttt{Optimal Finish}.
   The keywords \texttt{External Optimization} and
   \texttt{Run Control Tolerance} are likewise ignored.
+\item \texttt{Cost Function Maximize} makes the internal methods minimize the
+  negated cost, but the best-set tracking compares absolute values.  With a
+  negative cost, neither \texttt{Parameter Best File} nor
+  \texttt{Optimal Finish} may keep the true maximum.  Inspect the history
+  written by \texttt{Parameter History File}, or use the legacy solver, if this
+  matters.
 \item The simplex method does not enforce the parameter bounds after the
   initial simplex.
 \item The non-PDE filters of \texttt{TopoOpt} are serial only.  Parallel runs
