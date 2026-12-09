@@ -167,8 +167,8 @@ mesh when no level-set variable is given.
 Offset added to the body indices of the elements on the selected side of the
 level set. This separates the two sides into different bodies.
 \sifitem{Levelset Offset Positive}{Logical}
-If true, the offset is applied to the positive side; otherwise the sign
-convention of the level-set function decides the offset side.
+If true, the body offset is applied to the positive side of the level set. If
+false, it is applied to the negative side.
 \sifitem{Levelset Boundary}{Integer}
 Boundary condition index assigned to the newly created interface boundary. The
 default is the current number of boundary conditions.
@@ -280,8 +280,9 @@ available. The default is false.
 When \texttt{Preserve Baseline} is active, selects which boundary layer
 carries the preserved baseline. The default is the first layer.
 \sifitem{Extruded BCs Collect}{Logical}
-If set to true, the boundary conditions of the original mesh are collected to
-the sides of the extruded mesh.
+If set to true, the same boundary-condition index is reused for all body sides
+at a given extruded layer. If false (the default), a separate extruded
+boundary-condition index is formed for each body.
 \sifitem{Extruded BC Layers}{Integer array}
 Additional internal layers, given as node-layer indices, at which boundary
 elements and boundary conditions are created. The bottom and top layers are
@@ -489,8 +490,8 @@ The following keywords are used to control the generation and preservation of di
 \sifitemnt{Solver}{solver id}
 \sifbegin
 \sifitem{Discontinuous Galerkin}{Logical}
-Enable the Discontinuous Galerkin solver. The keyword is switched on by its
-presence; giving it as false has no effect.
+Set to \texttt{Logical True} to enable the Discontinuous Galerkin solver. The
+default is false.
 \sifitem{DG Reduced Basis}{Logical}
 Should we used reduction of the dofs for minimal basis that still conserves the wanted discontinuities.
 
@@ -504,8 +505,10 @@ have one entry per body in the model.
 Master bodies form the first DG group while all bodies not listed as masters
 form the second group, so discontinuities are preserved only between these two
 groups. The slave list is used to zero the shared node indices of the listed
-bodies at the interface; it does not by itself define the second group. If both
-a mapping and master bodies are given, the mapping takes precedence.
+bodies at the interface; it does not by itself define the second group. Do not
+combine a mapping with master/slave lists: the two mechanisms are not
+consistent. When both are present, the number of groups is taken from the
+mapping but the grouping loop uses the master/slave rule.
 
 \sifitem{DG Indirect Connections}{Logical}
 This keyword may be used to optionally generate also indirect connections over the discontinuous interface.
