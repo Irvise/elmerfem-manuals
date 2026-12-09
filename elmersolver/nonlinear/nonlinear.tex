@@ -56,8 +56,9 @@ matrix.
   \delta = |Ax_{i-1}-b| / |b|.
 \end{equation}
 In the current implementation this norm lags one step behind and therefore always 
-performs one extra iteration. Finally, \texttt{linear system residual} uses the true
-residual $b(x_0)-A(x_0)x$ of the linearized system instead of the lagged one.
+performs one extra iteration. Finally, \texttt{linear system residual} uses the current
+linear-system residual $b-Ax$, with the current right-hand side and iterate, instead of
+the lagged one.
 %
 \sifitem{Nonlinear System Norm Degree}{Integer [2]}
 The choice of norms used in the evaluation of the convergence measures is not self evident.
@@ -97,8 +98,10 @@ The maximum number of nonlinear iterations the
 solver is allowed to do.
 %
 \sifitem{Nonlinear System Min Iterations}{Integer [0]}
-The minimum number of nonlinear iterations before convergence may be declared. If the
-iteration would converge or diverge earlier, it is continued until this count.
+The minimum number of nonlinear iterations after the iteration has been marked diverged
+(\texttt{NonlinConverged = 2}) or terminated by the exit condition
+(\texttt{NonlinConverged = 3}). The minimum is not applied after a normal convergence
+(\texttt{NonlinConverged = 1}), so it does not force extra iterations after convergence.
 %
 \sifitem{Nonlinear System Newton After Iterations}{Integer} 
 Change the nonlinear solver type to
@@ -191,8 +194,9 @@ Perform the acceleration in the scaled linear system instead of the physical one
 Keep the acceleration basis between calls instead of restarting it.
 %
 \sifitem{Nonlinear System Compute Change in Scaled System}{Logical [False]}
-Compute the nonlinear change from the scaled linear system. Not allowed together with
-\texttt{Linear System FCT = True}.
+Compute the nonlinear change from the scaled linear system. With
+\texttt{Linear System FCT = True} the request is ignored with a warning and the change
+is computed in the physical system.
 \sifend
 
 
