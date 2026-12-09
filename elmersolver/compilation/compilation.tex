@@ -56,16 +56,26 @@ The main build options, with their defaults, are
 \texttt{WITH\_ElmerIce} & FALSE & build the Elmer/Ice solvers\\
 \texttt{WITH\_Mumps}    & FALSE & use the MUMPS sparse direct solver\\
 \texttt{WITH\_Hypre}    & FALSE & use the Hypre linear algebra library\\
-\texttt{WITH\_Trilinos} & FALSE & use Trilinos\\
+\texttt{WITH\_UMFPACK}  & TRUE  & use UMFPACK for LU factorization\\
 \texttt{WITH\_Zoltan}   & FALSE & link the Zoltan mesh repartitioning library\\
 \texttt{WITH\_LUA}      & FALSE & enable Lua expressions in input files\\
 \texttt{WITH\_NETCDF}   & FALSE & enable NetCDF support\\
 \texttt{WITH\_CONTRIB}  & FALSE & build contributed solvers\\
 \end{tabular}
 \end{center}
+All the options in this table have real consumers in the build. Other real
+options include \texttt{WITH\_CHOLMOD}, \texttt{WITH\_CUDSS},
+\texttt{WITH\_FETI4I}, \texttt{WITH\_PERMON}, \texttt{WITH\_MMG},
+\texttt{WITH\_PARMMG} and \texttt{WITH\_XIOS}.
+The option \texttt{WITH\_Trilinos} is deliberately not listed as a solver
+option: it only locates Trilinos, ML and Belos and defines
+\texttt{HAVE\_TRILINOS}, but no source file consumes that macro, and the runtime
+keyword \texttt{Linear System Use Trilinos} is rejected as obsolete
+(\texttt{MainUtils.F90:206-209}).
 The default build type is \texttt{Release}. The installation directory for the
-shared libraries may be changed with \texttt{ELMER\_INSTALL\_LIB\_DIR}; its
-default is \texttt{lib/elmersolver} relative to the installation prefix.
+shared libraries may be changed with the
+\texttt{ELMER\_\allowbreak INSTALL\_\allowbreak LIB\_\allowbreak DIR} variable; its default is
+\texttt{lib/elmersolver} relative to the installation prefix.
 
 If no errors are encountered in connection with running the {\tt cmake} command, one may proceed to compilation:
 \begin{verbatim}
