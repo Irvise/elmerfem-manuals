@@ -96,13 +96,6 @@ flag enforces the BCs to be set in the order of boundary condition numbering ent
      both the primary and the exported variables.
      \sifitem{Varname Condition}{Real}
      The Dirichlet condition related to the variable is set to be active only when the condition variable is positive.
-     \sifitem{Varname Passive}{Logical}
-     When active, the current field values on the passive elements of this boundary or body are fixed as
-     Dirichlet conditions. This is used together with the passive element machinery, see
-     the chapter on generic solver utilities.
-     \sifitem{Varname Condition Passive}{Logical}
-     Applies a conditional Dirichlet condition only on passive nodes that have no active equation of their
-     own, i.e.\ whose matrix row is empty.
      \sifitem{Friction BC Varname}{Logical}
      Activates a friction boundary condition for a two-component field. A force proportional to the normal
      component is added to the tangential component with the coefficient given by
@@ -141,9 +134,10 @@ flag enforces the BCs to be set in the order of boundary condition numbering ent
 \subsection{Special Dirichlet constraints}\label{sec:specialdirichlet}
 
 In addition to a value given for every node of the target group, the Dirichlet machinery supports
-constraints that couple the nodal values to each other. These are given in the same
-\texttt{Boundary Condition} or \texttt{Body Force} section as the ordinary Dirichlet conditions.
-The keyword name is constructed from the variable name and the suffix shown below.
+constraints that couple the nodal values to each other. They are given in a \texttt{Boundary Condition}
+section, except for \texttt{Single Node}, \texttt{Constant} and \texttt{Profile}, which are also read
+from a \texttt{Body Force} section. \texttt{Curve}, \texttt{Hinge} and \texttt{Plane} are boundary
+conditions only. The keyword name is constructed from the variable name and the suffix shown below.
 
 \sifbegin
   \sifitem{Varname Single Node}{Real}
@@ -158,20 +152,27 @@ The keyword name is constructed from the variable name and the suffix shown belo
   and by lumping the rows to one node in serial otherwise.
   \sifitem{Varname Constant Flux}{Real}
   Adds a given total flux to the equation of the common unknown created by \texttt{Varname Constant}.
+  It is applied only for a scalar equation (one degree of freedom per node).
   \sifitem{Varname Constant Coefficient}{Real}
   Adds a coefficient (for example a conductance) to the diagonal of the common unknown created by
-  \texttt{Varname Constant}.
+  \texttt{Varname Constant}. It is applied only for a scalar equation.
   \sifitem{Varname Constant Resistance}{Real}
   Scales the rows when the constraint of \texttt{Varname Constant} is formed. The default is one.
+  It is applied per component in the global-dof form; in the serial row-lumping form it is
+  available only for a scalar equation.
   \sifitem{Varname Profile}{Real}
   As \texttt{Varname Constant}, but with nodal weights $w_i$ so that the constraint is
-  $u_i = w_i c$ for one common unknown $c$. The weights are given as a nodal field.
+  $u_i = (w_i/w_{\max}) c$ for one common unknown $c$, with $w_{\max}$ the largest absolute weight.
+  The weights are given as a nodal field.
   \texttt{Varname Profile Flux}, \texttt{Varname Profile Coefficient} and
   \texttt{Varname Profile Resistance} have the same meaning as the corresponding
-  \texttt{Constant} keywords.
+  \texttt{Constant} keywords. Flux and coefficient are applied only for a scalar equation;
+  resistance is applied per component in the global-dof form and only for a scalar equation
+  in the serial row-lumping form.
   \sifitem{Varname Curve}{Real}
   Constrains a vector field to a curve or surface given implicitly by $f(\point{x})=0$. The
-  component that is most sensitive to the normal of the curve is constrained, and the other
+  function $f$ is a real or MATC expression of the coordinates. The component that is most
+  sensitive to the normal of the curve is constrained, and the other
   components are used to express the tangent direction. The field must have at least two
   components. The components may be chosen with \texttt{Varname Curve Components}.
   \sifitem{Varname Hinge}{Logical}
@@ -195,12 +196,17 @@ with exactly the same logic.
      When the body force definition is assigned to a body, the variable values will be fixed as defined. 
     \sifitem{Varname Condition}{Real}
      The conditional Dirichlet-like condition may also be given for bodies.
-     \sifitem{Varname Passive}{Logical}
-     As for boundaries, fixes the current values on the passive elements of the body.
+     \sifitem{Varname Passive}{Real}
+     A nodal mask for the passive element machinery. A node is passive where the value is positive.
+     This keyword is read only from a \texttt{Body Force} section; a boundary-condition entry is
+     ignored. It is used together with the passive element machinery described in the chapter on
+     generic solver utilities.
      \sifitem{Varname Condition Passive}{Logical}
-     As for boundaries, applies the condition only on passive nodes without an active equation.
-     The special constraints of Section~\ref{sec:specialdirichlet} may also be given in a
-     \texttt{Body Force} section.
+     Applies a conditional Dirichlet condition only on passive nodes without an active equation.
+     This keyword is read only from a \texttt{Body Force} section.
+     Of the special constraints in Section~\ref{sec:specialdirichlet}, only
+     \texttt{Varname Single Node}, \texttt{Varname Constant} and \texttt{Varname Profile} may also
+     be given in a \texttt{Body Force} section.
    \sifend
 \sifend
 
