@@ -47,17 +47,39 @@ The following keywords are related to coordinate transformations
 \sifitemnt{Simulation}{}
 \sifbegin
 \sifitem{Coordinate Scaling}{Real}
-The coefficient used to scale the coordinate. 
-\sifitem{Coordinate Mapping(dim)}{Integer}
-The permutation of the coordinates. 
-\sifitem{Coordinate Transformation }{String}
-Options are "cartesian to cylindrical", "cylindrical to cartesian" and "previous".
+The coefficient used to scale the coordinates. A single value scales all
+coordinates, while an array of up to three values scales the coordinate
+directions independently. The default is one.
+\sifitem{Coordinate Mapping}{Integer array of size 3}
+A permutation of the coordinate indices 1, 2 and 3. The value must be a
+permutation; otherwise \texttt{MapCoordinates} stops with an error. The keyword
+is an array of three integers, not a dimension-dependent scalar.
+\sifitem{Coordinate Transformation}{String}
+Options are \texttt{"cartesian to cylindrical"}, \texttt{"cylindrical to
+cartesian"}, \texttt{"cartesian to polar"}, \texttt{"polar to cartesian"} and
+\texttt{"previous"}. The polar names are aliases for the corresponding
+cylindrical transformations. \texttt{"previous"} reuses the transformation
+computed earlier and therefore fails if no earlier transformation exists.
 \sifitem{Coordinate Transformation Radius}{Real}
-The offset $r_0$ in radius. 
+The offset $r_0$ in radius. The default is zero.
+\sifitem{Coordinate Transformation Use Degrees}{Logical}
+If set to true, angles in the cylindrical/polar transformations are expressed
+in degrees instead of radians.
+\sifitem{Coordinate Transformation Save}{Logical}
+If set to true, the transformed coordinates are also stored as the variables
+\texttt{Transformed Coordinate 1}, \texttt{Transformed Coordinate 2},
+\texttt{Transformed Coordinate 3} and \texttt{Transformed Coordinate}.
+\sifitem{Coordinate Transformation Reuse}{Logical}
+If set to true and a previous transformed coordinate array exists, it is
+reused instead of allocating and updating the mapped nodes again.
 \sifend
 \sifend
 Note that the \texttt{Coordinate Transformation} may also be given in the Solver section which can then
-be used to invoke different coordinate systems for different solvers. 
+be used to invoke different coordinate systems for different solvers.
+The parameters \texttt{Coordinate Transformation Radius},
+\texttt{Coordinate Transformation Use Degrees}, \texttt{Coordinate
+Transformation Save} and \texttt{Coordinate Transformation Reuse} are read from
+the value list in which the transformation is given.
 
 \begin{versiona}
 
@@ -107,16 +129,52 @@ The following keywords are related to the mesh multiplication.
 \sifitemnt{Simulation}{}
 \sifbegin
 \sifitem{Mesh Levels}{Integer}
-The number of mesh levels when using the equal split feature.
+The number of mesh levels when using the equal split feature. The default is
+one, i.e. no multiplication. The keyword may also be given in a Solver section,
+in which case only that solver's mesh is multiplied.
 \sifitem{Mesh Keep}{Integer}
 The user may choose to optionally keep more than one level. This could be needed for coarser postprocessing, for example.
+The default is the value of \texttt{Mesh Levels}, i.e. all created levels are kept.
 \sifitem{Mesh Keep Grading}{Logical}
 When creating meshes using equal split, the elements are by default split to equally sized pieces. When
-this flag is on, the solver tries to maintain the mesh grading. 
+this flag is on, the solver tries to maintain the mesh grading. The default is false.
 \sifitem{Mesh Grading Power}{Real}
 The mesh grading is evaluated from the element sizes of the initial mesh. The size is a scalar function and cannot 
 therefore handle very complicated meshes. For boundary layer type of meshes the optimal value is one, while for meshes of Delaunay type
-the optimal value is the space dimension.
+the optimal value is the space dimension. If the keyword is omitted, the getter
+returns zero, which is not a valid grading power (the implementation forms
+$1/\texttt{Mesh Grading Power}$); set this keyword explicitly when
+\texttt{Mesh Keep Grading} is active.
+\sifitem{Mesh Split Levelset}{Logical}
+If set to true, the mesh is split according to a level-set function after the
+equal-split levels have been created. The split is controlled by the keywords
+below.
+\sifend
+\sifend
+
+The level-set split reads the level-set value either from a variable or from a
+function. The following keywords are used:
+\sifbegin
+\sifitemnt{Simulation}{}
+\sifbegin
+\sifitem{Levelset Variable}{String}
+Name of an existing variable holding the level-set values. Either this or
+\texttt{Levelset Function} must be given.
+\sifitem{Levelset Function}{Real}
+A function giving the level-set value. It is evaluated at the nodes of the
+mesh when no level-set variable is given.
+\sifitem{Levelset Body Offset}{Integer}
+Offset added to the body indices of the elements on the selected side of the
+level set. This separates the two sides into different bodies.
+\sifitem{Levelset Offset Positive}{Logical}
+If true, the offset is applied to the positive side; otherwise the sign
+convention of the level-set function decides the offset side.
+\sifitem{Levelset Boundary}{Integer}
+Boundary condition index assigned to the newly created interface boundary. The
+default is the current number of boundary conditions.
+\sifitem{Levelset Epsilon}{Real}
+Tolerance used to decide whether a level-set zero is close enough to an
+existing node that no new cut node is needed. The default is $10^{-3}$.
 \sifend
 \sifend
 
@@ -181,35 +239,125 @@ The following keywords are used to control the internal extrusion
 \sifbegin
 \sifitemnt{Simulation}{}
 \sifbegin
+\sifitem{Extruded Mesh Layers}{Integer}
+The number of element layers in the extruded direction. Together with the
+original surface this gives one more node layer than the number of element
+layers. The keyword activates the extrusion. The number of layers is the same
+over the whole extruded mesh.
 \sifitem{Extruded Mesh Levels}{Integer}
-The number of node layers in the extruded mesh. This keyword
-not only defines the number but also activates the whole feature.
-The number of node layers is the same over the whole extruded mesh.
+Legacy alias for the number of node layers. If \texttt{Extruded Mesh Layers}
+is not given, the code sets the number of element layers to
+\texttt{Extruded Mesh Levels} minus one. Do not give both keywords.
 \sifitem{Extruded Coordinate Index}{Integer}
 The index (1,2,3) of the coordinate to be extruded. The default direction is
-\texttt{dim+1}. So for 2D mesh the extrusion is by default carried out to the 
-$z$-direction.
+\texttt{min(3,dim+1)}. Thus a 2D mesh is extruded to the $z$-direction and a
+1D mesh to the $y$-direction by default.
 \sifitem{Extruded Mesh Ratio}{Real}
 The ratio of the first and last element when extruding the mesh. 
-The element size is assumed to follow a geometric division. 
-The same division is applied for all strides resulting from 
-extruding a node. 
+The element size is assumed to follow a geometric division. The default is one,
+i.e. an even division. The same division is applied for all strides resulting
+from extruding a node.
 \sifitem{Extruded Mesh Density}{Real}
 This keyword may be used to define an arbitrary functional dependence
 that defines the local mesh parameter $h$. The function will be automatically
-called at the interval $[0,1]$. The same division is applied for the strides. 
+called at the interval $[0,1]$. The same division is applied for the strides.
+\texttt{1D Mesh Density} and \texttt{1D Mesh Ratio} are accepted as aliases for
+this and \texttt{Extruded Mesh Ratio} when the same division routine is used
+elsewhere.
 \sifitem{Extruded Min Coordinate}{Real}
 The mesh is by default extruded to interval $[0,1]$. This keyword
-may be used to set a new minimum coordinate for the extrusion. 
+may be used to set a new minimum coordinate for the extrusion. The default is zero.
 \sifitem{Extruded Max Coordinate}{Real}
 The mesh is by default extruded to interval $[0,1]$. This keyword
-may be used to set a new maximum coordinate for the extrusion. 
-\sifitem{Preserve Baseline}{Integer}
+may be used to set a new maximum coordinate for the extrusion. The default is one.
+\sifitem{Preserve Baseline}{Logical}
 Sometimes the user wants to give a boundary condition for the 
 initial baseline of the 2D mesh. This keyword may be used to preserve
 it for setting the boundary condition. Otherwise only the extruded 
 version of the baseline, i.e. higher dimensional creature will be 
-available. 
+available. The default is false.
+\sifitem{Extruded Baseline Layer}{Integer}
+When \texttt{Preserve Baseline} is active, selects which boundary layer
+carries the preserved baseline. The default is the first layer.
+\sifitem{Extruded BCs Collect}{Logical}
+If set to true, the boundary conditions of the original mesh are collected to
+the sides of the extruded mesh.
+\sifitem{Extruded BC Layers}{Integer array}
+Additional internal layers, given as node-layer indices, at which boundary
+elements and boundary conditions are created. The bottom and top layers are
+always created.
+\sifitem{Extruded Mesh Rotational}{Logical}
+If set to true, the extrusion is interpreted as a rotation. If the extruded
+coordinate range spans a full $2\pi$, the first and last node layers are
+identified to close the mesh.
+\sifitem{Extruded Mesh Name}{String}
+If given, the extruded mesh is written to disk using this name after it has
+been created.
+\sifitem{Extruded Mesh End Map}{Real}
+A function used to map the material (body) index at the first and last element
+layers of the extrusion. This makes it possible to use different materials at
+the ends of the extruded mesh.
+\sifitem{Extruded Mesh Slices}{Logical}
+Use the parallel slice version of the extrusion. In this variant each partition
+takes an internal slice in the extruded direction instead of extruding the
+whole partition.
+\sifitem{Extruded Mesh Slices Separate}{Logical}
+In the slice version, keep the slices as separate meshes rather than joining
+them.
+\sifitem{Extruded BCs Internal}{Logical}
+In the slice version, create boundary elements and conditions on the internal
+interfaces between slices. The default is the value of
+\texttt{Extruded Mesh Slices Separate}.
+\sifend
+\sifend
+
+A skew may be applied to an extruded mesh, mainly for electrical machines. The
+following keywords are read from the same value list as the extrusion:
+\sifbegin
+\sifitemnt{Simulation}{}
+\sifbegin
+\sifitem{Rotor Bodies}{Integer array}
+Bodies that are treated as rotor bodies. If this is not given, a body is
+treated as rotor if its centroid lies within \texttt{Rotor Radius}.
+\sifitem{Rotor Radius}{Real}
+Radius used to classify rotor bodies when \texttt{Rotor Bodies} is not given.
+If neither keyword is present, no skew is applied.
+\sifitem{Rotor Skew}{Real}
+Total skew angle of the rotor from the minimum to the maximum skew coordinate.
+The default is zero.
+\sifitem{Stator Skew}{Real}
+Corresponding total skew angle for the stator. The default is zero.
+\sifitem{Rotor Skew Function}{Real}
+Function giving the local skew angle as a function of the normalized coordinate
+in the extrusion direction. It overrides the linear skew implied by
+\texttt{Rotor Skew}.
+\sifitem{Rotor Skew Min Coordinate}{Real}
+Minimum coordinate for the skew. The default is \texttt{Extruded Min Coordinate}
+or, if that is not given, the minimum $z$ coordinate of the mesh.
+\sifitem{Rotor Skew Max Coordinate}{Real}
+Maximum coordinate for the skew. The default is \texttt{Extruded Max Coordinate}
+or, if that is not given, the maximum $z$ coordinate of the mesh.
+\sifitem{Rotate in Radians}{Logical}
+If set to true, skew angles are given in radians; otherwise they are in degrees.
+\sifend
+\sifend
+
+Instead of the layer/ratio/density keywords, the extrusion division may also be
+given explicitly with the following array keywords:
+\sifbegin
+\sifitemnt{Simulation}{}
+\sifbegin
+\sifitem{Extruded Elements}{Integer array}
+The number of elements in each extrusion segment.
+\sifitem{Extruded Limits}{Real array}
+The coordinates of the segment limits. The size must be one more than the
+number of entries in \texttt{Extruded Elements}.
+\sifitem{Extruded Sizes}{Real array}
+The lengths of the extrusion segments. The size must equal the number of
+entries in \texttt{Extruded Elements}. Give either \texttt{Extruded Limits} or
+\texttt{Extruded Sizes}.
+\sifitem{Extruded Ratios}{Real array}
+The geometric ratios used within each extrusion segment.
 \sifend
 \sifend
 
@@ -263,6 +411,10 @@ The user may choose to set the flag to \texttt{False}
 freeing some corner nodes  that are located
 in the junction of continuous and discontinuous interface
 from being treated as discontinuous. 
+\sifitem{Discontinuous Boundary Full Angle}{Logical}
+If set to true, the sum of the angles around a boundary node is used when
+deciding whether the node belongs to the discontinuous interface. This is an
+alternative to the greedy heuristics and is read from the Simulation section.
 \sifitem{Discontinuous Bulk Greedy}{Logical [True]}
 Similar as the one for boundary element but now the 
 nodes are treated as continuous if they can be associated with some non-parental 
@@ -282,11 +434,12 @@ determine for each element which of the doubled nodes it should use.
 Discontinuous boundaries may only be created for internal boundaries. 
 Currently there can be only one discontinuous boundary at a time. 
 %
-\sifitem{Discontinuous Target Bodies}{Integer}
+\sifitem{Discontinuous Target Bodies}{Integer array}
 This keyword may be used to control the owner of the discontinuous 
 boundary (i.e. the "left" parent element). If not specified the ownership
 will be given to the parent element with a higher body index. 
-There may be several discontinuous target bodies. Then the size of the array must also be specified.  
+There may be several discontinuous target bodies. Then the size of the array must also be specified.
+The singular spelling \texttt{Discontinuous Target Body} is accepted as a fallback.
 %
 \sifitem{Discontinuous BC}{Integer}
 This keyword may be used to activate the creation of the other side
@@ -335,19 +488,24 @@ The following keywords are used to control the generation and preservation of di
 \sifbegin
 \sifitemnt{Solver}{solver id}
 \sifbegin
-\sifitem{Discontinuous Galerkin}{Logical [True]}
-Enable the Discontinuous Galerkin solver.
+\sifitem{Discontinuous Galerkin}{Logical}
+Enable the Discontinuous Galerkin solver. The keyword is switched on by its
+presence; giving it as false has no effect.
 \sifitem{DG Reduced Basis}{Logical}
 Should we used reduction of the dofs for minimal basis that still conserves the wanted discontinuities.
 
-\sifitem{DG Reduced Basis Mapping}{Integer}
+\sifitem{DG Reduced Basis Mapping}{Integer array}
 This defines the mapping such that the initial bodies may be mapped to smaller number of groups and thereby eliminate
-the discontinuities among bodies belonging to the same group. 
+the discontinuities among bodies belonging to the same group. The array must
+have one entry per body in the model.
 
-\sifitemnt{DG Reduced Basis Master Bodies}{Integer}
-\sifitem{DG Reduced Basis Slave Bodies}{Integer}
-Master and slave bodies create two body groups and the discontinuities are preserved only between them.
-If there are bodies which do not belong to either group then they are not affected by the discontinuity. 
+\sifitemnt{DG Reduced Basis Master Bodies}{Integer array}
+\sifitem{DG Reduced Basis Slave Bodies}{Integer array}
+Master bodies form the first DG group while all bodies not listed as masters
+form the second group, so discontinuities are preserved only between these two
+groups. The slave list is used to zero the shared node indices of the listed
+bodies at the interface; it does not by itself define the second group. If both
+a mapping and master bodies are given, the mapping takes precedence.
 
 \sifitem{DG Indirect Connections}{Logical}
 This keyword may be used to optionally generate also indirect connections over the discontinuous interface.
