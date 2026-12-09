@@ -39,10 +39,12 @@ enforces lumping, i.e.\ one mode per constrained boundary.
 Computes fluxes between the constraint modes. The fluxes are used to determine a conductivity matrix
 between the constraint modes. For example, if the equation in question is electrostatic equation, the
 fluxes will be surface charges, and the resulting lumped matrix is the capacitance matrix.
-The matrix is written to the file given by \texttt{Constraint Modes Fluxes Filename}.
+If \texttt{Constraint Modes Fluxes Filename} is given, the matrix is written to that file;
+the file output is optional.
 
 \sifitem{Constraint Modes Fluxes Filename}{String}
-Name of the file to which the reduced (flux) matrix is written.
+Optional name of the file to which the reduced (flux) matrix is written. If neither this nor
+\texttt{Constraint Modes Matrix Filename} is given, no matrix file is written.
 \sifitem{Constraint Modes Matrix Filename}{String}
 An older name for \texttt{Constraint Modes Fluxes Filename}; it is used if the latter is not given.
 \sifitem{Constraint Modes Fluxes Symmetric}{Logical [False]}
@@ -62,21 +64,31 @@ Writes the individual reduced matrix entries as \texttt{res: CMF i j} (and
 
 \sifitem{Constraint Modes Single}{Logical}
 Uses one mode per constrained boundary, with the direction given by
-\texttt{Constraint Mode Direction}. The default is \texttt{True} if any
-\texttt{Constraint Mode Direction} is present, and \texttt{False} otherwise.
+\texttt{Constraint Mode Direction}. The default is \texttt{True} only if a
+\texttt{Boundary Condition} section contains \texttt{Constraint Mode Direction}; a direction
+given in a \texttt{Body Force} or \texttt{Component} section does not enable this mode.
 \sifitem{Constraint Modes Rhs}{Logical [False]}
 Applies the unit values to the right-hand side vector instead of the Dirichlet values.
 It is set automatically for \texttt{Constraint Modes EM Wave} and
 \texttt{Constraint Modes Coils}.
 \sifitem{Constraint Modes Linkage}{Logical [False]}
-Computes the linkage (mutual) matrix between the modes.
+Computes the linkage (mutual) matrix between the modes. It is available only in 2D; a 3D
+mesh stops with a fatal error.
 \sifitem{Constraint Modes Constant Matrix}{Logical [False]}
 Reuses the factorization of the constraint-mode matrix. When true, the default of
 \texttt{Linear System Refactorize} is \texttt{True}.
 \sifitem{Constraint Modes EM Wave}{Logical [False]}
 Selects the electromagnetic S-parameter form. It implies \texttt{Constraint Modes Fluxes},
-\texttt{Constraint Modes Rhs} and a complex system. The matrix is normalized by the source
-unless \texttt{Enforce Unity rowsum} is set.
+\texttt{Constraint Modes Rhs} and a complex system. The reduced matrix is normalized by
+$\sqrt{C_{\mathrm{rhs},i}C_{\mathrm{rhs},j}}$ unless \texttt{Skip Normalize fluxes} is set.
+\texttt{Enforce Unity rowsum} is an additional row rescaling applied after this normalization;
+it does not replace it.
+\sifitem{Skip Normalize fluxes}{Logical [False]}
+With \texttt{Constraint Modes EM Wave}, skips the normalization of the reduced matrix by the
+source terms.
+\sifitem{Enforce Unity rowsum}{Logical [False]}
+With \texttt{Constraint Modes EM Wave}, rescales each row of the normalized reduced matrix to
+improve its row sums.
 \sifitem{Constraint Modes Coils}{Logical [False]}
 Selects the coil (inductance) form. It implies \texttt{Constraint Modes Fluxes} and
 \texttt{Constraint Modes Rhs}. The coil currents are normalized with
@@ -101,6 +113,10 @@ Runs one constraint mode for each run-control step, using the \texttt{run} varia
 Leaves the p-element degrees of freedom out when the attachment boundary is determined.
 \sifend
 
+The mode definitions are searched in the order boundary conditions, body forces and
+components. If any \texttt{Boundary Condition} contains a \texttt{Constraint Mode} or
+\texttt{Constraint Modes} keyword, the body-force and component definitions are ignored.
+
 \sifitemnt{Boundary Condition}{bc id}
 \sifbegin
 \sifitem{Constraint Mode}{Integer}
@@ -108,7 +124,9 @@ Gives the index of the constraint mode for this boundary. The value zero denotes
 condition, i.e.\ the degrees of freedom are fixed to zero and no mode is created. If different
 boundaries have the same index, they belong to the same mode.
 \sifitem{Constraint Mode Varname}{Integer}
-As \texttt{Constraint Mode}, but applies only to the variable \texttt{Varname}.
+As \texttt{Constraint Mode}, but applies only to the variable \texttt{Varname}. The suffix is
+built from the raw solver variable name (\texttt{x \% Name}), not from \texttt{ComponentName};
+for a variable declared with a bracketed component list, use the same raw name in the keyword.
 \sifitem{Constraint Modes}{Logical [False]}
 Creates one mode for this boundary and numbers the modes automatically in the order in which the
 boundaries are encountered.
