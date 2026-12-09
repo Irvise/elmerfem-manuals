@@ -994,12 +994,15 @@ needed more than this factor times the iterations of the last solve with a fresh
 (the comparison uses at least five fresh iterations).
 
 \sifitem{Linear System Preconditioning Regularization}{Real [0.0]}
-For the \texttt{Direct} preconditioner, adds this relative shift to the diagonal of the factorized
-matrix only; the Krylov method still solves the unshifted system. For a real matrix the shift
-is $\epsilon|a_{ii}|$. For a (re,im) block with complex-linear part $x+iy$, the shift is
-$\epsilon|x|$ when $|y|\le \epsilon|x|$, and $\epsilon\min(|x|,|y|)$ otherwise. This keeps the
-factorization of a singular, e.g.\ ungauged, system usable. For single precision factorizations
-(\texttt{smumps}, \texttt{cmumps}) the value must be well above the single precision epsilon.
+For the \texttt{Direct} preconditioner, regularizes the diagonal of the factorized matrix only;
+the Krylov method still solves the unshifted system. Let the keyword value be $r$. For a real
+matrix the diagonal entry is multiplied by $1+r$ (i.e.\ $r\,a_{ii}$ is added). For a (re,im)
+block with complex-linear part $x+iy$, the branch threshold is the machine epsilon of $x$:
+if $|y| \le \varepsilon_{\mathrm{mach}}(x)|x|$ the shift is $r|x|$, otherwise it is
+$r\min(|x|,|y|)$, and it is added with the sign of $x$ to both diagonal entries of the block.
+This keeps the factorization of a singular, e.g.\ ungauged, system usable. For single precision
+factorizations (\texttt{smumps}, \texttt{cmumps}) $r$ must be well above the single precision
+machine epsilon.
 
 \sifitem{Linear System Refactorize First}{Logical [False]}
 For the \texttt{auxiliary space solver} (slave) preconditioner, forces a new factorization on the
