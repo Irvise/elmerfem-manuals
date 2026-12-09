@@ -137,9 +137,9 @@ first order equations. The accepted values are {\tt bdf}, {\tt crank-nicolson},
 {\tt implicit euler}, {\tt explicit euler}, {\tt runge-kutta}, {\tt fs},
 {\tt adams-bashforth}, {\tt adams-moulton}, {\tt newmark}, {\tt generalized-alpha},
 {\tt bossak} and {\tt none}. It may be given in either Simulation section or Solver section
-of the solver input file. If it is not given, the method defaults to {\tt implicit euler} for
-first-order systems; the second-order solvers set {\tt bossak} (or use \texttt{Newmark Beta})
-in their initialization. For the second order equations the usual options are {\tt bossak},
+of the solver input file. If it is not given, the framework inserts {\tt implicit euler} for
+transient solvers; the standard second-order solvers set {\tt bossak} in their own
+initialization. For the second order equations the usual options are {\tt bossak},
 {\tt generalized-alpha} and {\tt newmark}.
 
 \sifitem{BDF Order}{Integer [2]}
@@ -169,9 +169,8 @@ from the Solver section first and then from the Simulation section.
 
 \sifitem{Newmark Beta}{Real}
 The $\beta$ parameter of the Newmark method, between 0 and 1. It may be given in the Solver
-or Simulation section. If a second order equation is solved and neither
-\texttt{Timestepping Method} nor \texttt{Newmark Beta} is given, the method defaults to
-Bossak.
+or Simulation section and is read in that order. The value is validated to $[0,1]$; a value
+outside the range issues a warning.
 
 \sifitem{Timestep Intervals}{Integer array}
 This keyword is used to define the number of time steps. 
@@ -276,14 +275,15 @@ Using this keyword one can limit the subsequent division of the trial time steps
 by giving the minimum time-step length which is allowed. The default is
 $10^{-8}$ times the maximum allowed step.
 
-\sifitem{Adaptive Max Timestep}{Real [initial step]}
-Upper limit for the time step. The default is the initial time step.
+\sifitem{Adaptive Max Timestep}{Real}
+Cap for the time step. It is read inside the per-timestep loop: if given, the cap used for
+that step is the smaller of this value and the current step size; if omitted, the cap is the
+current step size. It is therefore not a fixed initial-step value.
 
-\sifitem{Adaptive Keep Smallest}{Integer [1]}
-By default the adaptive scheme tries to double the length of the time step 
-after the acceptable time step is found. If a value $n>1$ is given for this keyword,
-the adaptive scheme tries to increase the step length after taking n steps which are at 
-most as long as the step length accepted.
+\sifitem{Adaptive Keep Smallest}{Integer [0]}
+Number of consecutive accepted steps at the reduced size after a rejection before the step
+length is allowed to grow again. With the default 0 growth is allowed immediately; with
+$n>1$ the scheme keeps the step at most at the accepted size for $n$ steps.
 
 \sifitem{Adaptive Increase Coefficient}{Real [2.0]}
 Factor by which an accepted step may be increased.
@@ -295,7 +295,10 @@ Factor by which a rejected step is decreased.
 Safety factor applied to the error-based step prediction.
 
 \sifitem{Adaptive Timestep Stretch}{Real [0.1]}
-Maximum relative stretch of the step when the error estimate allows an increase.
+Relative stretch allowed in the end-of-interval look-ahead: if the remaining interval is at
+most $(1+\texttt{Adaptive Timestep Stretch})$ times the wanted step (and within the solver's
+stretch limit), the step is lengthened to land exactly on the interval end instead of leaving
+a sliver. It is not a general error-based growth limit.
 
 \sifitem{Adaptive Rough Timestep}{Logical [False]}
 Use a rough step control that changes the step by fixed factors instead of the
