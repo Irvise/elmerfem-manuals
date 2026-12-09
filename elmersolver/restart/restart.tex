@@ -103,12 +103,17 @@ individual \texttt{Solver} section. In the latter case only the variables of tha
 
 \sifbegin
 \sifitem{Restart File Cycle}{Integer}
-Select a numbered netCDF output cycle of the restart file. The cycle number is inserted into
-the file name. The value 0 selects the latest cycle, read from the companion file
-\texttt{<name>\_last\_nc}.
+Select a numbered output-file cycle, i.e.\ the \texttt{\_<n>nc} files produced with
+\texttt{Output File Cycle}. The value 0 selects the latest cycle, read from the companion
+file \texttt{<name>\_last\_nc}.
 
 \sifitem{Restart File Number}{Integer}
 For the global restart, appends \texttt{\_<n>nc} to the value of \texttt{Restart File}.
+
+\sifitem{Restart Create Variables}{Logical [True]}
+Create variables that are present in the restart file but missing from the current mesh.
+If \texttt{False}, such a variable is skipped instead of being added (variables that already
+exist are still read normally).
 
 \sifitem{Restart Error Continue}{Logical [False]}
 In a parallel run, continue even if a partition cannot open its restart file (for example
