@@ -169,8 +169,10 @@ from the Solver section first and then from the Simulation section.
 
 \sifitem{Newmark Beta}{Real}
 The $\beta$ parameter of the Newmark method, between 0 and 1. It may be given in the Solver
-or Simulation section and is read in that order. The value is validated to $[0,1]$; a value
-outside the range issues a warning.
+or Simulation section and is read in that order. The range is validated only in the
+\texttt{Timestepping Method = newmark} branch, where a value outside $[0,1]$ issues a warning.
+In the fallback path where it is read without a \texttt{Timestepping Method}, the value is
+not range-checked.
 
 \sifitem{Timestep Intervals}{Integer array}
 This keyword is used to define the number of time steps. 
