@@ -242,29 +242,35 @@ the exported variables.
 
    \sifitem{Calculate Velocity}{Logical [False]}
    Calculate the simple first order time differential for the primary variable. Only applicable to time-dependent simulations.
-   Calculation is performed after each steady-state iteration.
-   
+   The derivative is updated after each steady-state iteration.
+
    \sifitem{Nonlinear Calculate Velocity}{Logical [False]}
-   As the previous keyword except calculation of the velocity is performed after each nonlinear iteration.
+   As \texttt{Calculate Velocity}, but the derivative is updated after each nonlinear iteration.
+   It is read only for the primary variable; exported variables use the
+   \texttt{VarName Calculate Velocity} form below.
 
    \sifitem{Calculate Acceleration}{Logical [False]}
-   Calculate the simple second order time differential for the primary variable. Only applicable to second order equation in time.
-   Calculation is performed after each steady-state iteration.
-   
-   \sifitem{Nonlinear Calculate Acceleration}{Logical [False]}
-   As the previous keyword except calculation of the acceleration is performed after each nonlinear iteration.
- 
-   \sifitem{VarName Calculate Velocity}{Logical}
-   Calculate the simple first order time differential of exported variable \texttt{VarName}
-   creating the new variable \texttt{VarName Velocity}. It also enforces the field to be
-   transient automatically.
+   Calculate the simple second order time differential for the primary variable. Only applicable to a
+   second-order equation in time. There is no \texttt{Nonlinear Calculate Acceleration} keyword: the
+   acceleration variable is created from this keyword only.
 
-   \sifitem{VarName Calculate Acceleration}{Logical}
-   Calculate the simple second order time differential of exported variable \texttt{VarName} creating new variable \texttt{VarName Acceleration}.
-    Also enforces the field to be transient automatically. 
+   \sifitem{VarName Calculate Velocity}{Logical [False]}
+   Calculate the simple first order time differential of exported variable \texttt{VarName}
+   creating the new variable \texttt{VarName Velocity}. It also makes the field transient automatically.
+   \texttt{VarName} is the base name of the exported variable, without the bracketed component
+   definition.
+
+   \sifitem{VarName Calculate Acceleration}{Logical [False]}
+   Calculate the simple second order time differential of exported variable \texttt{VarName}
+   creating the new variable \texttt{VarName Acceleration}. It also makes the field transient
+   automatically. There is no nonlinear counterpart for acceleration.
 
    \sifitem{VarName Transient}{Logical [False]}
    Make the exported variable \texttt{VarName} transient such that space is allocated for field values at previous timesteps.
+
+   \sifitem{VarName Transient Restart}{Logical [False]}
+   Makes the exported variable available as a transient restart field. The previous values are
+   stored as secondary variables with the \texttt{PrevValues<i>} suffix.
 
    \sifitem{Calculate Velocity Skip First Timestep}{Logical [False]}
    Skips the velocity update on the first timestep, where the previous values are not yet
