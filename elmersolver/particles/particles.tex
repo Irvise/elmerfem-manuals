@@ -1,7 +1,5 @@
 \Chapter{Particle Methods}
 
-\setlength{\emergencystretch}{3em}
-
 \noindent
 Elmer has two general-purpose particle solvers.  Both use the particle
 bookkeeping in the \texttt{ParticleUtils} module, but they are intended
@@ -217,8 +215,9 @@ determine the step:
   size and the characteristic speed;
 \item \texttt{Timestep Unisotropic Courant Number}: the same idea using
   the element size in each Cartesian direction.  This option is only
-  evaluated when \texttt{Particle Dt Constant = False}; with the default
-  constant timestep the code stops with a fatal error.
+  evaluated when \texttt{Particle Dt Constant = False}; in the default
+  constant-timestep mode it is ignored.  If no timestep criterion is
+  available, the run stops with a fatal error.
 \item \texttt{Max Cumulative Time}: the total time is divided into
   \texttt{Max Timestep Intervals} steps.
 \end{itemize}
@@ -783,13 +782,10 @@ should be kept in mind when reading older documentation:
   \texttt{nodal ordered} and \texttt{elemental ordered} methods.  With
   the documented names the mask is not applied and the mask index may be
   left unset.
-\item \texttt{Timestep Unisotropic Courant Number} requires
-  \texttt{Particle Dt Constant = False}.  With the default constant
-  timestep the code stops with a fatal error.
-\item \texttt{Box Particle Periodic} only maps the lower side in the
-  current implementation.  The upper-side branch computes a corrected
-  coordinate but stores the unchanged value, so particles leaving through
-  a maximum side are not mapped.
+\item \texttt{Timestep Unisotropic Courant Number} is evaluated only when
+  \texttt{Particle Dt Constant = False}; in the default constant-timestep
+  mode it is ignored.  If no timestep criterion is available, the run stops
+  with a fatal error.
 \item \texttt{Particle To Field Mode} is obsolete and causes a fatal
   error.  Use the \texttt{Field i} list.
 \item \texttt{Particle Interact} is a hook for a solver-supplied wall
