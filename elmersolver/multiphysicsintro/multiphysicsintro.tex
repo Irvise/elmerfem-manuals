@@ -151,6 +151,30 @@ obviously, the time integration loop is not needed in the case of a stationary p
 On the other hand,  in the case of stationary simulation it is possible to replace the time integration loop
 by a pseudo-version of time stepping to enable performing multiple solutions for a range of model parameter values.
 
+\subsection{Controlling the coupled iteration}
+
+The pseudo-code above maps directly onto keywords of the solver input file. The outer
+loop is controlled by the \texttt{Simulation Type} keyword in the \texttt{Simulation}
+section: the values \texttt{Steady State}, \texttt{Transient} and \texttt{Scanning}
+select a single steady-state solve, time stepping, or a sequence of steady-state
+solves, respectively. For a transient or scanning simulation the \texttt{Timestep
+Intervals} and \texttt{Timestep Sizes} arrays define the time levels; for a steady-state
+simulation the value of \texttt{Steady State Max Iterations} replaces the number of
+time steps.
+
+The nonlinear Gauss--Seidel loop is the coupled iteration of the solvers. Its maximum
+and minimum numbers of rounds are set in the \texttt{Simulation} section by
+\texttt{Steady State Max Iterations} (default 1) and \texttt{Steady State Min
+Iterations} (default 1). Within one round the solvers are executed in their order of
+appearance, unless the \texttt{Exec Solver} keyword of a solver section changes this.
+The convergence of an individual solver is controlled by keywords in its own solver
+section, for example \texttt{Steady State Convergence Tolerance} for the coupled
+iteration and \texttt{Nonlinear System Max Iterations},
+\texttt{Nonlinear System Convergence Tolerance} and
+\texttt{Nonlinear System Relaxation Factor} for the nonlinear iteration. The relaxation
+parameter $\lambda^{(m)}$ introduced in Section~\ref{SinglePhysics} is thus the
+\texttt{Nonlinear System Relaxation Factor}, whose default value is one.
+
 \section{The key abilities}
 
 In the following, we give some additional information on the key abilities of the solver of Elmer 
