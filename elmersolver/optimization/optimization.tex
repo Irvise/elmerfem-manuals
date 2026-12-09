@@ -67,9 +67,11 @@ Number of parameters that are varied.  If it is zero (or missing), no
 parameters are set and the control loop has nothing to do.  The synonym
 \texttt{Number of Parameters} is also accepted.
 
-\sifitem{Max Output Level}{Integer}
+\sifitem{Max Output Level}{Integer [10]}
 Standard output level for the control section.  It may be used to debug the
 reading of the control parameters and the evaluation of the cost function.
+The external optimizers derive their own print level from the
+\texttt{Simulation} section's \texttt{Max Output Level}, not from this copy.
 
 \sifend
 
@@ -281,6 +283,10 @@ needed by the other internal methods.
 
 \sifend
 
+The restart keywords are consulted only when \texttt{Optimization Method} is
+set.  A tabulated study using \texttt{Parameter Array} or \texttt{Parameter
+File} always starts from its first row or line and ignores the restart file.
+
 \subsection{Resetting the model between iterations}
 
 \sifbegin
@@ -344,11 +350,12 @@ control the internal methods.
 
 \sifbegin
 
-\sifitem{Optimization Tolerance}{Real [0.0]}
-Convergence tolerance.  In the internal methods it is used by the secant
-method, which stops when the absolute target-adjusted cost falls below this
-value.  A zero value therefore disables the test; set the tolerance explicitly
-for a secant search.
+\sifitem{Optimization Tolerance}{Real}
+Convergence tolerance for the secant method, which stops when the absolute
+target-adjusted cost falls below this value.  No default is assigned when the
+keyword is absent, so set it explicitly for a secant search.  The external
+\texttt{hybrd} method has its own default, see
+Section~\ref{optimization:external}.
 
 \sifitem{Initial Stepsize}{Real}
 Initial step for the bisection method.  If it is not given, half of the
@@ -364,8 +371,11 @@ the step zero; a positive value must be given for a secant search.
 Relaxation factor applied to the secant step.
 
 \sifitem{Simplex Relative Length Scale}{Real [0.01]}
-Length of the initial simplex edges relative to \texttt{Scale Parameter $i$}
-(or to the parameter range when no scale is given).
+Length scale of the initial simplex edges.  The edge for parameter $i$ is
+this value times \texttt{Scale Parameter $i$}.  Since the scale defaults to
+1.0, the default edge is 0.01 in the parameter's own units, not a fraction of
+its allowed range.  If \texttt{Scale Parameter $i$} is zero, the code falls
+back to a length derived from the parameter bounds.
 
 \sifitem{Simplex Restart Interval}{Integer [0]}
 Number of simplex iterations after which a restart is considered.  Zero
@@ -441,10 +451,10 @@ and \texttt{bobyqa}.
 Final step size of \texttt{newuoa} and \texttt{bobyqa}.  Required by both.
 
 \sifitem{Optimization Tolerance}{Real [1.0e-6]}
-Tolerance for \texttt{hybrd} and for the internal secant method.  The current
-implementation reads this keyword for \texttt{newuoa} and \texttt{bobyqa} but
-does not pass it on; their convergence is controlled by \texttt{Initial
-Stepsize} and \texttt{Min Stepsize}.
+Tolerance for \texttt{hybrd}.  This is the only external method that uses it;
+the current implementation reads the keyword for \texttt{newuoa} and
+\texttt{bobyqa} but does not pass it on, so their convergence is controlled by
+\texttt{Initial Stepsize} and \texttt{Min Stepsize}.
 
 \sifitem{Run Control Variation}{Real [0.01]}
 Finite-difference step used by \texttt{hybrd} when estimating the Jacobian.
@@ -465,21 +475,27 @@ keywords rather than by \texttt{Cost Function}:
 \sifbegin
 
 \sifitem{Control Variable}{String}
-Name of the field variable whose values are controlled.  The indexed form
-\texttt{Control Variable $i$} may be used when different parameters control
-different variables.
+Name of the field variable whose values are controlled.  The unindexed form
+applies to all controls; the indexed form \texttt{Control Variable $i$} is
+used only when the unindexed keyword is absent, so it can name a different
+variable for each control.
 
 \sifitem{Control Node Index $i$}{Integer}
-Node index at which control $i$ is evaluated.  If it is not given, the node is
-searched from \texttt{Control Node Coordinates}.
+Node index at which control $i$ is evaluated.  For control 1 the unindexed
+form \texttt{Control Node Index} is accepted as a fallback.  If neither form is
+given, the node is searched from \texttt{Control Node Coordinates}.
 
 \sifitem{Control Node Coordinates}{Real array}
 Coordinates of the control nodes, one row per control.  For a two-dimensional
-problem the array may be given as \texttt{Control Node Coordinates(4,2)}.
+problem the array may be given as \texttt{Control Node Coordinates(4,2)}.  The
+indexed form \texttt{Control Node Coordinates $i$} gives the coordinates of a
+single control instead.
 
 \sifitem{Control Target Value $i$}{Real}
-Target value of control $i$.  The residual returned to \texttt{hybrd} is the
-computed value minus this target.
+Target value of control $i$.  The unindexed form
+\texttt{Control Target Value} applies to all controls and takes precedence
+when it is present.  The residual returned to \texttt{hybrd} is the computed
+value minus the target.
 
 \sifitem{Control Target Component}{Integer}
 Component of a vector-valued control variable to be used.  Required when the
@@ -497,10 +513,14 @@ that appear in that old test file are not read by the current code; use
 Both \texttt{newuoa} and \texttt{bobyqa} write the final parameter set to
 \texttt{Parameter Best File} when that keyword is given, and both can start
 from \texttt{Parameter Restart File}.  The \texttt{bobyqa} bounds are hard
-constraints.  In the current implementation the initial values for
-\texttt{bobyqa} are all read from the last \texttt{Initial Parameter} keyword
-when no restart file is used, so all parameters should be given the same
-initial value, or a restart file should be supplied.
+constraints.  \texttt{newuoa} is unconstrained: it consults
+\texttt{Min Parameter $i$} and \texttt{Max Parameter $i$} only when
+\texttt{Initial Parameter $i$} is absent, using their midpoint.  If an initial
+value is given, the bounds are ignored.  In the current implementation the
+initial values for \texttt{bobyqa} are all read from the last
+\texttt{Initial Parameter} keyword when no restart file is used, so all
+parameters should be given the same initial value, or a restart file should be
+supplied.
 
 %--------------------------------------------------------------------------------
 \section{Execution of the control loop}
@@ -662,7 +682,8 @@ Largest secant step.
 Relaxation factor of the secant step.
 
 \sifitem{Simplex Relative Length Scale}{Real [0.01]}
-Initial simplex size, as in \texttt{Run Control}.
+Initial simplex edge is this value times \texttt{Scale Parameter $i$}, as in
+\texttt{Run Control}.  With the default scale 1.0 the edge is 0.01.
 
 \sifitem{Simplex Restart Interval}{Integer [0]}
 Restart interval of the simplex method.
@@ -750,13 +771,15 @@ created when requested.
 The optimization proceeds inside the ordinary steady-state iteration loop:
 the physical solver computes the fields with the current multiplier, then
 \texttt{TopoOpt} computes the sensitivities, updates the densities and
-rewrites the multiplier.  Convergence is therefore controlled with the normal
-\texttt{Steady State Max Iterations} and \texttt{Steady State Convergence
-Tolerance} of the \texttt{Simulation} section.  When the solver variable holds
-a single value, the objective value is stored in it, so the steady-state
-convergence test can monitor the objective.  With the PDE filter the solver
-variable is instead the nodal filter field, and the convergence test monitors
-that field.
+rewrites the multiplier.  The number of iterations is set with
+\texttt{Steady State Max Iterations} in the \texttt{Simulation} section.
+The convergence tolerance \texttt{Steady State Convergence Tolerance} is read
+from the value list of each individual solver, so it must be given separately
+in the physical solver block and in the \texttt{TopoOpt} solver block, as the
+test cases do.  When the solver variable holds a single value, the objective
+value is stored in it, so the steady-state convergence test can monitor the
+objective.  With the PDE filter the solver variable is instead the nodal
+filter field, and the convergence test monitors that field.
 
 \subsection{Filtering}
 
@@ -781,6 +804,27 @@ The mandatory keyword \texttt{Filter Method} selects what is filtered:
 \texttt{sensitivity} filters the sensitivities, \texttt{density} filters the
 density and projects it back, and \texttt{none} applies no filtering.
 \texttt{Sensitivity Filter Threshold} avoids division by very small weights.
+
+\subsection{Adjoint sensitivities}
+
+For an objective that is not self-adjoint, the adjoint field is produced by the
+ordinary Elmer adjoint machinery in the physical solver, not by
+\texttt{TopoOpt}.  Set on the physical solver
+\ttbegin
+  Solve Adjoint Equation = Logical True
+  Adjoint Source Name = String "my adjoint source"
+\ttend
+which creates the field \texttt{<primary variable> adjoint}, and then set
+\ttbegin
+  Use Adjoint Solution = Logical True
+\ttend
+in the \texttt{TopoOpt} solver so that its sensitivity calculation uses that
+field.
+
+The older \texttt{TopoOpt} keyword \texttt{Solve Adjoint Problem} is a
+nonfunctional stub: it only exports an unused variable named \texttt{Adjoint},
+and the routine that would solve the adjoint problem is disabled in the
+source.  It should not be used.
 
 \subsection{Keywords}
 
@@ -855,10 +899,15 @@ Write the density histogram and its cumulative sum to
 \texttt{dens\_hist.dat} on the first process.
 
 \sifitem{Solve Adjoint Problem}{Logical [False]}
-Solve an adjoint problem for objectives that are not self-adjoint.
+Legacy, nonfunctional stub.  The keyword only creates an unused exported
+variable named \texttt{Adjoint}; it does not solve an adjoint problem.  Use
+\texttt{Solve Adjoint Equation} and \texttt{Adjoint Source Name} on the
+physical solver, as described above.
 
 \sifitem{Use Adjoint Solution}{Logical [False]}
-Use the adjoint solution when computing the sensitivities.
+Use the adjoint field \texttt{<primary variable> adjoint} when computing the
+sensitivities.  The field is produced by the physical solver.  Enable
+\texttt{Solve Adjoint Equation} and give \texttt{Adjoint Source Name} there.
 
 \sifitem{Sign A}{Integer [1]}
 Sign multiplier for the positive periodic segment in adjoint sensitivity
@@ -1060,9 +1109,10 @@ END FUNCTION CostFunction
 \ttend
 The remaining part of the input file is an ordinary steady-state heat
 conduction problem with a mesh called \texttt{spots}; it is not repeated here.
-The same case can be run with \texttt{Optimization Method = String "newuoa"}
-by removing the bounds or by keeping them, since \texttt{newuoa} uses them only
-to construct the initial point.
+The same case can be run with \texttt{Optimization Method = String "newuoa"}.
+Because \texttt{newuoa} uses the bounds only when no \texttt{Initial Parameter
+$i$} is given, the bounds may be kept or removed here; the supplied initial
+values take precedence.
 
 %--------------------------------------------------------------------------------
 \section{Current implementation notes}
@@ -1094,6 +1144,10 @@ worth checking when an input file behaves unexpectedly.
   initial simplex.
 \item The non-PDE filters of \texttt{TopoOpt} are serial only.  Parallel runs
   require \texttt{Filter Type = pde}.
+\item \texttt{Solve Adjoint Problem} in \texttt{TopoOpt} is a nonfunctional
+  stub.  On the physical solver enable \texttt{Solve Adjoint Equation} and
+  give \texttt{Adjoint Source Name}; in \texttt{TopoOpt} set
+  \texttt{Use Adjoint Solution}.
 \item \texttt{Create Zero Levelset} requires the PDE filter.
 \item The keyword \texttt{Levelset Symmmetric} is spelled with three letters
   \texttt{m} in the implementation.
