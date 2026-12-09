@@ -23,39 +23,131 @@ are fixed, the constraint modes may be employed to perform the Craig-Bampton com
 
 \sifbegin
 \sifitemnt{Solver}{solver id}
-\sifbegin 
-\sifitem{Constraint Modes Analysis}{Logical} 
+\sifbegin
+\sifitem{Constraint Modes Analysis}{Logical [False]}
 When true, this instructs Elmer to compute constrained modes using the field equation of the solver.
+The keyword may also be given in the \texttt{Control} section, in which case the driver runs the
+modes in an external loop controlled by the \texttt{run} variable.
 
-\sifitem{Constraint Modes Lumped}{Logical}
-This defines whether the constraint modes are lumped such that all the dofs associated with the 
-attachment boundary are given the fixed value, or whether all the dofs have a separate permutation. The default is 
-that the system is not lumped and each dof has a separate permutation. Setting this flag to \texttt{True}
-enforces lumping. 
+\sifitem{Constraint Modes Lumped}{Logical [False]}
+This defines whether the constraint modes are lumped such that all the dofs associated with the
+attachment boundary are given the fixed value, or whether all the dofs have a separate permutation.
+The default is that the system is not lumped and each dof has a separate permutation. Setting this flag to \texttt{True}
+enforces lumping, i.e.\ one mode per constrained boundary.
 
-\sifitem{Constraint Modes Fluxes}{Logical}
-Computes fluxes between the constraint modes. The fluxes are used to determine a conductivity matrix 
+\sifitem{Constraint Modes Fluxes}{Logical [False]}
+Computes fluxes between the constraint modes. The fluxes are used to determine a conductivity matrix
 between the constraint modes. For example, if the equation in question is electrostatic equation, the
-fluxes will be surface charges, and the resulting lumped matrix is the capacitance matrix. 
+fluxes will be surface charges, and the resulting lumped matrix is the capacitance matrix.
+The matrix is written to the file given by \texttt{Constraint Modes Fluxes Filename}.
 
-\sifitem{Constraint Modes Fluxes Symmetric}{Logical}
-This is used to assume that 
-fluxes between constraint modes are symmetric in order to enforce the symmetry of the 
-conductivity matrix. 
+\sifitem{Constraint Modes Fluxes Filename}{String}
+Name of the file to which the reduced (flux) matrix is written.
+\sifitem{Constraint Modes Matrix Filename}{String}
+An older name for \texttt{Constraint Modes Fluxes Filename}; it is used if the latter is not given.
+\sifitem{Constraint Modes Fluxes Symmetric}{Logical [False]}
+This is used to assume that
+fluxes between constraint modes are symmetric in order to enforce the symmetry of the
+conductivity matrix.
+\sifitem{Constraint Modes Matrix Symmetric}{Logical [False]}
+An older name for \texttt{Constraint Modes Fluxes Symmetric}.
+\sifitem{Constraint Modes Fluxes Norm}{Logical [False]}
+Writes the absolute sum of the reduced matrix entries as
+\texttt{res: Varname lumped matrix norm} to the \texttt{Simulation} section.
+\sifitem{Constraint Modes Matrix Norm}{Logical [False]}
+An older name for \texttt{Constraint Modes Fluxes Norm}.
+\sifitem{Constraint Modes Matrix Results}{Logical [False]}
+Writes the individual reduced matrix entries as \texttt{res: CMF i j} (and
+\texttt{res: CMF Im i j} for a complex system) to the \texttt{Simulation} section.
 
+\sifitem{Constraint Modes Single}{Logical}
+Uses one mode per constrained boundary, with the direction given by
+\texttt{Constraint Mode Direction}. The default is \texttt{True} if any
+\texttt{Constraint Mode Direction} is present, and \texttt{False} otherwise.
+\sifitem{Constraint Modes Rhs}{Logical [False]}
+Applies the unit values to the right-hand side vector instead of the Dirichlet values.
+It is set automatically for \texttt{Constraint Modes EM Wave} and
+\texttt{Constraint Modes Coils}.
+\sifitem{Constraint Modes Linkage}{Logical [False]}
+Computes the linkage (mutual) matrix between the modes.
+\sifitem{Constraint Modes Constant Matrix}{Logical [False]}
+Reuses the factorization of the constraint-mode matrix. When true, the default of
+\texttt{Linear System Refactorize} is \texttt{True}.
+\sifitem{Constraint Modes EM Wave}{Logical [False]}
+Selects the electromagnetic S-parameter form. It implies \texttt{Constraint Modes Fluxes},
+\texttt{Constraint Modes Rhs} and a complex system. The matrix is normalized by the source
+unless \texttt{Enforce Unity rowsum} is set.
+\sifitem{Constraint Modes Coils}{Logical [False]}
+Selects the coil (inductance) form. It implies \texttt{Constraint Modes Fluxes} and
+\texttt{Constraint Modes Rhs}. The coil currents are normalized with
+\texttt{Desired Coil Current} of the \texttt{Component} sections.
+\sifitem{Use Gauss Law}{Logical [False]}
+With \texttt{Constraint Modes EM Wave}, enforces the Gauss law for the electric field.
+\sifitem{Consider P Fluxes}{Logical [False]}
+Includes also the p-element degrees of freedom when the fluxes are computed. By default only
+the linear nodal basis is used.
+\sifitem{Constraint Modes Mass Lumping}{Logical [False]}
+Uses the lumped mass matrix when the bulk system is stored for the constraint-mode analysis.
 
+\sifitem{Nonlinear System Constraint Modes}{Logical [False]}
+Runs one constraint mode for each nonlinear iteration, using the \texttt{nonlin iter} variable
+as the mode counter.
+\sifitem{Steady State Constraint Modes}{Logical [False]}
+Runs one constraint mode for each steady-state (coupled) iteration, using the \texttt{coupled iter}
+variable as the mode counter.
+\sifitem{Run Control Constraint Modes}{Logical [False]}
+Runs one constraint mode for each run-control step, using the \texttt{run} variable as the mode counter.
+\sifitem{Ignore Constraint Modes p}{Logical [False]}
+Leaves the p-element degrees of freedom out when the attachment boundary is determined.
 \sifend
 
 \sifitemnt{Boundary Condition}{bc id}
 \sifbegin
+\sifitem{Constraint Mode}{Integer}
+Gives the index of the constraint mode for this boundary. The value zero denotes a grounded
+condition, i.e.\ the degrees of freedom are fixed to zero and no mode is created. If different
+boundaries have the same index, they belong to the same mode.
+\sifitem{Constraint Mode Varname}{Integer}
+As \texttt{Constraint Mode}, but applies only to the variable \texttt{Varname}.
+\sifitem{Constraint Modes}{Logical [False]}
+Creates one mode for this boundary and numbers the modes automatically in the order in which the
+boundaries are encountered.
+\sifitem{Constraint Modes Varname}{Logical [False]}
+As \texttt{Constraint Modes}, but applies only to the variable \texttt{Varname}.
+\sifitem{Constraint Mode Direction(dim)}{Real}
+The direction vector used for the mode when \texttt{Constraint Modes Single} is active.
+For a vector field this is typically the unit normal of the attachment boundary.
+\sifend
 
-\sifitem{Constrained Modes Varname}{String}
-This keyword can be used to specify the attachment boundary and to specify that the field 
-variable \texttt{Varname} is used for obtaining the constraint modes.
-%Given this keyword the variable \texttt{Varname} will be permuted over all the dofs such that 
-%for given permutation the dof in question will be set to unity whereas the others are set to zero. 
+\sifitemnt{Body Force}{body force id}
+\sifbegin
+\sifitem{Constraint Mode}{Integer}
+As for a boundary, gives the index of the constraint mode. The constrained entity is the
+body to which the body force is attached.
+\sifitem{Constraint Mode Varname}{Integer}
+As above, but for the variable \texttt{Varname}.
+\sifitem{Constraint Modes}{Logical}
+Creates one mode for the body force and numbers it automatically.
+\sifitem{Constraint Mode Direction(dim)}{Real}
+The direction vector for a single mode.
+\sifend
+
+\sifitemnt{Component}{component id}
+\sifbegin
+\sifitem{Constraint Mode}{Integer}
+Gives the index of the constraint mode for the component. The \texttt{Component} section
+must also give \texttt{Master Bodies}, which lists the bodies belonging to the mode.
+\sifitem{Desired Coil Current}{Real [1.0]}
+The coil current used to normalize the inductance matrix in the coil mode.
 \sifend
 \sifend
+
+\noindent
+The modes are applied to the primary variable of the solver. The reduced matrix entries are
+written to the file given by \texttt{Constraint Modes Fluxes Filename} and, on request, to the
+\texttt{Simulation} section with the \texttt{res:} prefix. The labels \texttt{Constraint Mode}
+and \texttt{Constraint Modes} are different keywords: the first takes an integer index, the
+second is a logical flag for automatic numbering.
 
 \begin{versiona}
 
