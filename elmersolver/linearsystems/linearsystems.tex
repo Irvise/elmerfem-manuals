@@ -510,40 +510,7 @@ which are suited for constructing block matrices on a more general level have al
 implemented. 
 For the general level approach see Chapter~\ref{GenericBlockMatrixConstruct}.
 
-\subsection{Parallel block preconditioning options}
 
-In parallel runs the default iterative solver builds a partitionwise (block Jacobi)
-preconditioner. The following keywords tune it; they are read by the parallel
-iterative solver.
-
-\sifbegin
-\sifitem{Linear System Block Jacobi Steps}{Integer [1]}
-Number of local preconditioner applications per outer iteration.
-
-\sifitem{Linear System Schwarz}{String [none]}
-Use a Schwarz variant instead of plain block Jacobi: {\tt restricted} (or {\tt ras}) or
-{\tt additive} (or {\tt asm}).
-
-\sifitem{Linear System Coarse Correction}{String}
-Add a coarse-space correction to the partitionwise preconditioner. The value is
-{\tt additive} or {\tt deflated} (also {\tt adef2}); any other value, including
-{\tt none}, disables it. A coarse correction requires a mesh and a variable with a
-nodal permutation.
-
-\sifitem{Linear System Coarse Components}{Integer}
-Number of components in the coarse space: the number of DOFs (one coarse unknown per
-component) or 1 (one for all components). The default is the number of DOFs of the
-variable.
-
-\sifitem{Linear System Coarse Rigid Body Modes}{Logical [False]}
-Add the rigid body modes (1 rotation in 2D, 3 rotations in 3D) to the coarse space.
-Requires one coarse unknown per component and at least as many components as the mesh
-dimension.
-
-\sifitem{Linear System Halve Interface Exchange}{Logical [True]}
-For complex systems, halve the amount of interface data exchanged by exploiting the
-conjugate symmetry of the 2$\times$2 blocks.
-\sifend
 
 
 
@@ -644,15 +611,17 @@ the following values:
 \item {\tt block}: the block solver of Chapter~\ref{GenericBlockMatrixConstruct}
 \item {\tt feti}: the FETI solver, parallel runs only
 \item {\tt amgx}: the AmgX solver, when Elmer is compiled with AmgX
-\item {\tt permon}: the PERMON solver, when Elmer is compiled with it
+\item {\tt permon}: the PERMON solver, serial runs only, when Elmer is compiled with it
 \end{itemize}
 Here {\tt Iterative} and {\tt Multigrid} refer to the Krylov \index{Krylov methods}
 and multilevel methods,
-respectively. In addition, {\tt rocalution} selects the rocALUTION solver and
-{\tt hypre} the Hypre solver; these may also be selected with the switches
-\texttt{Linear System Use Rocalution} and \texttt{Linear System Use Hypre} below.
-The keyword has no default: a solver that does not set it must give it in its
-Solver section (most standard solvers do).
+respectively. In addition, {\tt rocalution} selects the rocALUTION solver. The bare
+values {\tt hypre} and {\tt permon} are only dispatched by the serial solver loop: a
+parallel run with {\tt Linear System Solver = hypre} or {\tt = permon} reaches the
+unknown-solver error. In parallel, use {\tt Linear System Solver = iterative} together
+with \texttt{Linear System Use Hypre = True} or
+\texttt{Linear System Use Permon = True}. The keyword has no default: a solver that does
+not set it must give it in its Solver section (most standard solvers do).
 
 \sifitem{Linear System Symmetric}{Logical [False]}
 Declares the system matrix symmetric. Dirichlet conditions are then eliminated symmetrically, the eigensolvers
@@ -697,10 +666,10 @@ Solves the linear system with the rocALUTION library, in serial and parallel. Th
 \texttt{Linear System Solver = rocalution}. Requires Elmer compiled with rocALUTION.
 
 \sifitem{Linear System Use Permon}{Logical [False]}
-Solves the linear system with the PERMON library. With an iterative solver this is also
-honored in parallel. This is equivalent to \texttt{Linear System Solver = permon}. Requires
-Elmer compiled with PERMON. The related \texttt{Permon Options File} gives a file of PERMON
-options.
+Solves the linear system with the PERMON library. In serial this is equivalent to
+\texttt{Linear System Solver = permon}; in parallel the switch is honored by the
+iterative solver. Requires Elmer compiled with PERMON. The related
+\texttt{Permon Options File} gives a file of PERMON options.
 
 \sifitem{Linear System Use Trilinos}{Logical}
 Obsolete. The Trilinos interface has been removed from Elmer; giving this keyword makes the
@@ -752,7 +721,7 @@ i.e.\ block Jacobi in parallel. The complex variant is \texttt{zmumpslocal}.
 \item \texttt{cholmod}: CHOLMOD of SuiteSparse for symmetric positive definite matrices, serial.
 \item \texttt{spqr}: SPQR (QR factorization) of SuiteSparse, e.g.\ for singular systems, serial.
 \item \texttt{cudss}: cuDSS direct solver for NVIDIA GPUs, serial and parallel.
-\item \texttt{permon}: PERMON, parallel; requires Elmer compiled with it.
+\item \texttt{permon}: PERMON; requires Elmer compiled with it.
 \end{itemize}
 In serial runs the default is \texttt{umfpack}, or \texttt{mumpslocal} or \texttt{banded} if UMFPACK is not available.
 In parallel runs the default is \texttt{mumps}, and methods not available in parallel are replaced by it.
@@ -1026,9 +995,9 @@ needed more than this factor times the iterations of the last solve with a fresh
 
 \sifitem{Linear System Preconditioning Regularization}{Real [0.0]}
 For the \texttt{Direct} preconditioner, adds this relative shift to the diagonal of the factorized
-matrix only; the Krylov method still solves the unshifted system. With the complex-linear part of
-a (re,im) block the shift is $\epsilon |x|$ where there is no conductivity term and
-$\epsilon\min(|x|,|y|)$ where there is one; otherwise it is $\epsilon|a_{ii}|$. This keeps the
+matrix only; the Krylov method still solves the unshifted system. For a real matrix the shift
+is $\epsilon|a_{ii}|$. For a (re,im) block with complex-linear part $x+iy$, the shift is
+$\epsilon|x|$ when $|y|\le \epsilon|x|$, and $\epsilon\min(|x|,|y|)$ otherwise. This keeps the
 factorization of a singular, e.g.\ ungauged, system usable. For single precision factorizations
 (\texttt{smumps}, \texttt{cmumps}) the value must be well above the single precision epsilon.
 
@@ -1090,6 +1059,42 @@ its other keywords.
 \sifitem{Linear System Namespace Number}{Integer [0]}
 If positive, the keywords with the prefix \texttt{linsys<n>:} override the plain linear system keywords.
 Used also by the trialing.
+\sifend
+
+\subsection*{Parallel block preconditioning}
+
+In parallel runs the default iterative solver builds a partitionwise (block Jacobi)
+preconditioner. The following keywords tune it; they are read by the parallel
+iterative solver.
+
+\sifbegin
+\sifitem{Linear System Block Jacobi Steps}{Integer [1]}
+Number of local preconditioner applications per outer iteration.
+
+\sifitem{Linear System Schwarz}{String [none]}
+Use a Schwarz variant instead of plain block Jacobi: {\tt restricted} (or {\tt ras}) or
+{\tt additive} (or {\tt asm}).
+
+\sifitem{Linear System Coarse Correction}{String [none]}
+Add a coarse-space correction to the partitionwise preconditioner. The value is
+{\tt additive} or {\tt deflated} (also {\tt adef2}). The literal value {\tt none} (or
+omitting the keyword) disables the correction; any other value is a fatal input error.
+The coarse space is built from the nodal numbering when it is available
+(\texttt{InvPerm}); \texttt{Solver \% Mesh} is used only for the rigid-body modes.
+
+\sifitem{Linear System Coarse Components}{Integer}
+Number of components in the coarse space: the number of DOFs (one coarse unknown per
+component) or 1 (one for all components). The default is the number of DOFs of the
+variable.
+
+\sifitem{Linear System Coarse Rigid Body Modes}{Logical [False]}
+Add the rigid body modes (1 rotation in 2D, 3 rotations in 3D) to the coarse space.
+Requires one coarse unknown per component, at least as many components as the mesh
+dimension, and a solver mesh.
+
+\sifitem{Linear System Halve Interface Exchange}{Logical [True]}
+For complex systems, halve the amount of interface data exchanged by exploiting the
+conjugate symmetry of the 2$\times$2 blocks.
 \sifend
 
 \subsection*{Complex valued systems}
@@ -1318,6 +1323,7 @@ This keyword defines the algorithm for pre- and post-smoothing. The available sm
 \item {\tt isgs}, {\tt icsgs}, {\tt csgs}, {\tt cjacobi}, {\tt psgs}, {\tt direct1d}
 \item {\tt jacobi+isgs}, {\tt l1jacobi}, {\tt l1jacobi+isgs}, {\tt el1jacobi+isgs}, {\tt cjacobi+isgs}
 \item {\tt cg}, {\tt ccg}, {\tt bicgstab}, {\tt uzawa}, {\tt vanka}
+\item {\tt masked jacobi}, {\tt masked sgs}
 \end{itemize}
 The {\tt masked jacobi} and {\tt masked sgs} variants require {\tt Linear System Skip Mask}.
 If neither this keyword nor {\tt Linear System Iterative Method} is given, the default is
@@ -1525,7 +1531,9 @@ The values are divided out from the coarse matrix, one value per level.
 Save the clustering data.
 
 \sifitem{MG Cluster Save Modulo}{Integer}
-Save the clustering data only for every $n$th call.
+Modulus applied to the cluster index before it is written to the clustering variable
+used for visualisation: the written value is \texttt{MODULO(cluster index, n)}. The
+value 0 writes the raw cluster index.
 
 \sifitem{MG Matrix Enforce Zero Rowsum}{Logical [False]}
 Enforce a zero row sum in the coarse-level matrices created by the cluster multigrid.
